@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -30,6 +31,12 @@ type Token struct {
 	CrossGroupRetry    bool           `json:"cross_group_retry"` // 跨分组重试，仅auto分组有效
 	AutoGroups         string         `json:"-" gorm:"type:text"`
 	DeletedAt          gorm.DeletedAt `gorm:"index"`
+
+	// Quota auto refresh settings
+	QuotaResetPeriod        string `json:"quota_reset_period" gorm:"type:varchar(16);default:'never'"` // never/daily/weekly/monthly/custom
+	QuotaResetCustomSeconds int64  `json:"quota_reset_custom_seconds" gorm:"type:bigint;default:0"`
+	LastResetTime           int64  `json:"last_reset_time" gorm:"type:bigint;default:0"`
+	NextResetTime           int64  `json:"next_reset_time" gorm:"type:bigint;default:0;index"`
 }
 
 func (token *Token) GetAutoGroups() ([]string, error) {
@@ -55,6 +62,14 @@ func (token *Token) SetAutoGroups(groups []string) error {
 	token.AutoGroups = string(data)
 	return nil
 }
+
+const (
+	TokenResetNever   = "never"
+	TokenResetDaily   = "daily"
+	TokenResetWeekly  = "weekly"
+	TokenResetMonthly = "monthly"
+	TokenResetCustom  = "custom"
+)
 
 func (token *Token) Clean() {
 	token.Key = ""
@@ -313,7 +328,8 @@ func (token *Token) Update() (err error) {
 		common.SysLog("failed to invalidate token cache before update: " + cacheErr.Error())
 	}
 	return DB.Model(token).Select("name", "status", "expired_time", "remain_quota", "unlimited_quota",
-		"model_limits_enabled", "model_limits", "allow_ips", "group", "cross_group_retry", "auto_groups").Updates(token).Error
+		"model_limits_enabled", "model_limits", "allow_ips", "group", "cross_group_retry", "auto_groups",
+		"quota_reset_period", "quota_reset_custom_seconds", "last_reset_time", "next_reset_time").Updates(token).Error
 }
 
 func (token *Token) SelectUpdate() (err error) {
@@ -512,4 +528,143 @@ func invalidateTokensCache(tokens []Token) error {
 		}
 	}
 	return firstErr
+}
+
+// NormalizeTokenResetPeriod validates and normalizes reset period
+func NormalizeTokenResetPeriod(period string) string {
+	switch strings.TrimSpace(period) {
+	case TokenResetDaily, TokenResetWeekly, TokenResetMonthly, TokenResetCustom:
+		return strings.TrimSpace(period)
+	default:
+		return TokenResetNever
+	}
+}
+
+// CalcNextTokenResetTime calculates the next reset time for token quota
+func CalcNextTokenResetTime(base time.Time, token *Token, endUnix int64) int64 {
+	if token == nil {
+		return 0
+	}
+	period := NormalizeTokenResetPeriod(token.QuotaResetPeriod)
+	if period == TokenResetNever {
+		return 0
+	}
+	var next time.Time
+	switch period {
+	case TokenResetDaily:
+		next = time.Date(base.Year(), base.Month(), base.Day(), 0, 0, 0, 0, base.Location()).
+			AddDate(0, 0, 1)
+	case TokenResetWeekly:
+		weekday := int(base.Weekday())
+		if weekday == 0 {
+			weekday = 7
+		}
+		daysUntil := 8 - weekday
+		next = time.Date(base.Year(), base.Month(), base.Day(), 0, 0, 0, 0, base.Location()).
+			AddDate(0, 0, daysUntil)
+	case TokenResetMonthly:
+		next = time.Date(base.Year(), base.Month(), 1, 0, 0, 0, 0, base.Location()).
+			AddDate(0, 1, 0)
+	case TokenResetCustom:
+		if token.QuotaResetCustomSeconds <= 0 {
+			return 0
+		}
+		next = base.Add(time.Duration(token.QuotaResetCustomSeconds) * time.Second)
+	default:
+		return 0
+	}
+	if endUnix > 0 && next.Unix() > endUnix {
+		return 0
+	}
+	return next.Unix()
+}
+
+// ResetTokenQuota resets token quota to the initial value and updates reset times
+func ResetTokenQuota(token *Token, initialQuota int, now int64) error {
+	if token == nil {
+		return errors.New("token is nil")
+	}
+
+	token.RemainQuota = initialQuota
+	token.UsedQuota = 0
+	token.LastResetTime = now
+	token.NextResetTime = CalcNextTokenResetTime(time.Unix(now, 0), token, token.ExpiredTime)
+
+	return DB.Save(token).Error
+}
+
+// ResetDueTokens resets tokens whose next_reset_time has passed
+func ResetDueTokens(limit int) (int, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	now := GetDBTimestamp()
+	var tokens []Token
+	if err := DB.Where("next_reset_time > 0 AND next_reset_time <= ? AND status = ?", now, common.TokenStatusEnabled).
+		Order("next_reset_time asc").
+		Limit(limit).
+		Find(&tokens).Error; err != nil {
+		return 0, err
+	}
+	if len(tokens) == 0 {
+		return 0, nil
+	}
+	resetCount := 0
+	for _, token := range tokens {
+		tokenCopy := token
+		err := DB.Transaction(func(tx *gorm.DB) error {
+			var locked Token
+			if err := tx.Set("gorm:query_option", "FOR UPDATE").
+				Where("id = ? AND next_reset_time > 0 AND next_reset_time <= ?", tokenCopy.Id, now).
+				First(&locked).Error; err != nil {
+				return nil
+			}
+
+			baseUnix := locked.LastResetTime
+			if baseUnix <= 0 {
+				baseUnix = locked.CreatedTime
+			}
+			base := time.Unix(baseUnix, 0)
+			next := CalcNextTokenResetTime(base, &locked, locked.ExpiredTime)
+			advanced := false
+			for next > 0 && next <= now {
+				advanced = true
+				base = time.Unix(next, 0)
+				next = CalcNextTokenResetTime(base, &locked, locked.ExpiredTime)
+			}
+
+			if !advanced {
+				if locked.NextResetTime == 0 && next > 0 {
+					locked.NextResetTime = next
+					locked.LastResetTime = base.Unix()
+					return tx.Save(&locked).Error
+				}
+				return nil
+			}
+
+			locked.RemainQuota = locked.UsedQuota
+			locked.UsedQuota = 0
+			locked.LastResetTime = base.Unix()
+			locked.NextResetTime = next
+			if err := tx.Save(&locked).Error; err != nil {
+				return err
+			}
+
+			// Invalidate token cache
+			if shouldUpdateRedis(true, nil) {
+				gopool.Go(func() {
+					if err := cacheSetToken(locked); err != nil {
+						common.SysLog("failed to update token cache: " + err.Error())
+					}
+				})
+			}
+
+			resetCount++
+			return nil
+		})
+		if err != nil {
+			return resetCount, err
+		}
+	}
+	return resetCount, nil
 }
