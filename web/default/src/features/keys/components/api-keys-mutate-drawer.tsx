@@ -7,6 +7,7 @@ import {
   KeyRound,
   Settings2,
   WalletCards,
+  RefreshCw,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -485,6 +486,73 @@ export function ApiKeysMutateDrawer({
                   </FormItem>
                 )}
               />
+            </ApiKeyFormSection>
+
+            <ApiKeyFormSection
+              title={t('Auto Refresh')}
+              description={t('Configure automatic quota refresh')}
+              icon={RefreshCw}
+            >
+              <FormField
+                control={form.control}
+                name='quota_reset_period'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Reset Period')}</FormLabel>
+                    <FormControl>
+                      <select
+                        {...field}
+                        className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+                      >
+                        <option value='never'>{t('Never')}</option>
+                        <option value='daily'>{t('Daily')}</option>
+                        <option value='weekly'>{t('Weekly')}</option>
+                        <option value='monthly'>{t('Monthly')}</option>
+                        <option value='custom'>{t('Custom')}</option>
+                      </select>
+                    </FormControl>
+                    <FormDescription>
+                      {t('Select the period for automatic quota reset')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('quota_reset_period') === 'custom' && (
+                <FormField
+                  control={form.control}
+                  name='quota_reset_custom_seconds'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Custom Interval (seconds)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type='number'
+                          min='60'
+                          placeholder={t('Enter custom interval in seconds')}
+                          onChange={(e) =>
+                            field.onChange(parseInt(e.target.value, 10) || 0)
+                          }
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Minimum 60 seconds. Enter the number of seconds between resets.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {form.watch('quota_reset_period') !== 'never' && (
+                <div className='rounded-lg border border-muted bg-muted/50 px-3 py-2'>
+                  <p className='text-muted-foreground text-xs'>
+                    {t('Note: Quota will be reset to the current remaining value at the specified interval.')}
+                  </p>
+                </div>
+              )}
             </ApiKeyFormSection>
 
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>

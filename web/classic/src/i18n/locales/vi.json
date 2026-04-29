@@ -4176,6 +4176,10 @@
     "默认折叠侧边栏": "Mặc định thu gọn thanh bên",
     "默认测试模型": "Mô hình kiểm tra mặc định",
     "默认用户消息": "Xin chào",
-    "默认补全倍率": "Tỷ lệ hoàn thành mặc định"
+    "默认补全倍率": "Tỷ lệ hoàn thành mặc định",
+    "自动刷新额度": "Tự động làm mới hạn mức",
+    "支持周期性重置令牌额度": "Hỗ trợ đặt lại hạn mức token định kỳ",
+    "额度将在重置周期到达时恢复为当前的剩余额度值": "Hạn mức sẽ được đặt lại về giá trị còn lại hiện tại sau khoảng thời gian đã chỉ định",
+    "自定义(秒)": "Tùy chỉnh (giây)"
   }
 }

@@ -46,6 +46,7 @@ import {
   Col,
   Row,
   InputNumber,
+  Select,
 } from '@douyinfe/semi-ui';
 import {
   IconCreditCard,
@@ -53,11 +54,21 @@ import {
   IconSave,
   IconClose,
   IconKey,
+  IconClock,
 } from '@douyinfe/semi-icons';
+import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { StatusContext } from '../../../../context/Status';
 
 const { Text, Title } = Typography;
+
+const resetPeriodOptions = [
+  { value: 'never', label: '不重置' },
+  { value: 'daily', label: '每天' },
+  { value: 'weekly', label: '每周' },
+  { value: 'monthly', label: '每月' },
+  { value: 'custom', label: '自定义(秒)' },
+];
 
 const EditTokenModal = (props) => {
   const { t } = useTranslation();
@@ -82,6 +93,8 @@ const EditTokenModal = (props) => {
     group: '',
     cross_group_retry: false,
     tokenCount: 1,
+    quota_reset_period: 'never',
+    quota_reset_custom_seconds: 0,
   });
 
   const handleCancel = () => {
@@ -238,6 +251,10 @@ const EditTokenModal = (props) => {
       }
       localInputs.model_limits = localInputs.model_limits.join(',');
       localInputs.model_limits_enabled = localInputs.model_limits.length > 0;
+      localInputs.quota_reset_custom_seconds =
+        localInputs.quota_reset_period === 'custom'
+          ? Number(localInputs.quota_reset_custom_seconds || 0)
+          : 0;
       let res = await API.put(`/api/token/`, {
         ...localInputs,
         id: parseInt(props.editingToken.id),
@@ -282,6 +299,10 @@ const EditTokenModal = (props) => {
         }
         localInputs.model_limits = localInputs.model_limits.join(',');
         localInputs.model_limits_enabled = localInputs.model_limits.length > 0;
+        localInputs.quota_reset_custom_seconds =
+          localInputs.quota_reset_period === 'custom'
+            ? Number(localInputs.quota_reset_custom_seconds || 0)
+            : 0;
         let res = await API.post(`/api/token/`, localInputs);
         const { success, message } = res.data;
         if (success) {
@@ -588,6 +609,65 @@ const EditTokenModal = (props) => {
                       )}
                     />
                   </Col>
+                </Row>
+              </Card>
+
+              {/* 自动刷新额度 */}
+              <Card className='!rounded-2xl shadow-sm border-0'>
+                <div className='flex items-center mb-2'>
+                  <Avatar
+                    size='small'
+                    color='orange'
+                    className='mr-2 shadow-md'
+                  >
+                    <RefreshCw size={16} />
+                  </Avatar>
+                  <div>
+                    <Text className='text-lg font-medium'>{t('自动刷新额度')}</Text>
+                    <div className='text-xs text-gray-600'>
+                      {t('支持周期性重置令牌额度')}
+                    </div>
+                  </div>
+                </div>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Select field='quota_reset_period' label={t('重置周期')}>
+                      {resetPeriodOptions.map((o) => (
+                        <Select.Option key={o.value} value={o.value}>
+                          {o.label}
+                        </Select.Option>
+                      ))}
+                    </Form.Select>
+                  </Col>
+                  <Col span={12}>
+                    {values.quota_reset_period === 'custom' ? (
+                      <Form.InputNumber
+                        field='quota_reset_custom_seconds'
+                        label={t('自定义秒数')}
+                        required
+                        min={60}
+                        precision={0}
+                        rules={[{ required: true, message: t('请输入秒数') }]}
+                        style={{ width: '100%' }}
+                      />
+                    ) : (
+                      <Form.InputNumber
+                        field='quota_reset_custom_seconds'
+                        label={t('自定义秒数')}
+                        min={0}
+                        precision={0}
+                        style={{ width: '100%' }}
+                        disabled
+                      />
+                    )}
+                  </Col>
+                  {values.quota_reset_period !== 'never' && (
+                    <Col span={24}>
+                      <div className='text-xs text-gray-500 mt-1'>
+                        {t('额度将在重置周期到达时恢复为当前的剩余额度值')}
+                      </div>
+                    </Col>
+                  )}
                 </Row>
               </Card>
 

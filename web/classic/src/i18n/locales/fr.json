@@ -3642,6 +3642,10 @@
     "默认折叠侧边栏": "Réduire la barre latérale par défaut",
     "默认测试模型": "Modèle de test par défaut",
     "默认用户消息": "Bonjour",
-    "默认补全倍率": "Taux de complétion par défaut"
+    "默认补全倍率": "Taux de complétion par défaut",
+    "自动刷新额度": "Actualisation automatique du quota",
+    "支持周期性重置令牌额度": "Prend en charge la réinitialisation périodique du quota de jeton",
+    "额度将在重置周期到达时恢复为当前的剩余额度值": "Le quota sera réinitialisé à la valeur restante actuelle à l'intervalle spécifié",
+    "自定义(秒)": "Personnalisé (secondes)"
   }
 }

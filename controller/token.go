@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -299,6 +300,17 @@ func UpdateToken(c *gin.Context) {
 		cleanToken.AllowIps = token.AllowIps
 		cleanToken.Group = token.Group
 		cleanToken.CrossGroupRetry = token.CrossGroupRetry
+
+		// Quota auto refresh settings
+		cleanToken.QuotaResetPeriod = model.NormalizeTokenResetPeriod(token.QuotaResetPeriod)
+		cleanToken.QuotaResetCustomSeconds = token.QuotaResetCustomSeconds
+
+		// Initialize reset times if auto-refresh is being enabled
+		if cleanToken.QuotaResetPeriod != model.TokenResetNever && cleanToken.LastResetTime == 0 {
+			now := common.GetTimestamp()
+			cleanToken.LastResetTime = now
+			cleanToken.NextResetTime = model.CalcNextTokenResetTime(time.Unix(common.GetTimestamp(), 0), cleanToken, cleanToken.ExpiredTime)
+		}
 	}
 	err = cleanToken.Update()
 	if err != nil {

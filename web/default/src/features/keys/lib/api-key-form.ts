@@ -17,6 +17,8 @@ export const apiKeyFormSchema = z.object({
   group: z.string().optional(),
   cross_group_retry: z.boolean().optional(),
   tokenCount: z.number().min(1).optional(),
+  quota_reset_period: z.enum(['never', 'daily', 'weekly', 'monthly', 'custom']).default('never'),
+  quota_reset_custom_seconds: z.number().min(0).optional(),
 })
 
 export type ApiKeyFormValues = z.infer<typeof apiKeyFormSchema>
@@ -35,6 +37,8 @@ export const API_KEY_FORM_DEFAULT_VALUES: ApiKeyFormValues = {
   group: DEFAULT_GROUP,
   cross_group_retry: true,
   tokenCount: 1,
+  quota_reset_period: 'never',
+  quota_reset_custom_seconds: 0,
 }
 
 // ============================================================================
@@ -61,6 +65,8 @@ export function transformFormDataToPayload(
     allow_ips: data.allow_ips || '',
     group: data.group || '',
     cross_group_retry: data.group === 'auto' ? !!data.cross_group_retry : false,
+    quota_reset_period: data.quota_reset_period || 'never',
+    quota_reset_custom_seconds: data.quota_reset_custom_seconds || 0,
   }
 }
 
@@ -85,5 +91,7 @@ export function transformApiKeyToFormDefaults(
     group: apiKey.group || DEFAULT_GROUP,
     cross_group_retry: !!apiKey.cross_group_retry,
     tokenCount: 1,
+    quota_reset_period: apiKey.quota_reset_period || 'never',
+    quota_reset_custom_seconds: apiKey.quota_reset_custom_seconds || 0,
   }
 }
