@@ -181,3 +181,25 @@ func GetAllQuotaDates(startTime int64, endTime int64, username string) (quotaDat
 	err = DB.Table("quota_data").Select("model_name, sum(count) as count, sum(quota) as quota, sum(token_used) as token_used, created_at").Where("created_at >= ? and created_at <= ?", startTime, endTime).Group("model_name, created_at").Find(&quotaDatas).Error
 	return quotaDatas, err
 }
+
+// TokenQuotaData 按 token 维度聚合的消耗数据（用于 token 消耗排行/趋势图）。
+// 数据来自 logs 表，因此不依赖 quota_data 的 token_name 列。
+type TokenQuotaData struct {
+	TokenName string `json:"token_name"`
+	CreatedAt int64  `json:"created_at"`
+	Count     int    `json:"count"`
+	Quota     int    `json:"quota"`
+	TokenUsed int    `json:"token_used"`
+}
+
+func GetQuotaDataGroupByToken(startTime int64, endTime int64) (quotaData []*TokenQuotaData, err error) {
+	var quotaDatas []*TokenQuotaData
+	err = LOG_DB.Table("logs").
+		Select("token_name, created_at - created_at % 3600 as created_at, count(*) as count, sum(quota) as quota, sum(prompt_tokens + completion_tokens) as token_used").
+		Where("created_at >= ? and created_at <= ?", startTime, endTime).
+		Where("token_name != ''").
+		Where("type = ?", LogTypeConsume).
+		Group("token_name, created_at - created_at % 3600").
+		Find(&quotaDatas).Error
+	return quotaDatas, err
+}
