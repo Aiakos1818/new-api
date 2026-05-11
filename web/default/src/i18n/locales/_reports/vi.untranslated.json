@@ -1,5 +1,5 @@
 {
-  "Go to Settings": "Go to Settings",
-  "Failed to adjust quota": "Failed to adjust quota",
-  "Select an operation mode and enter the amount": "Select an operation mode and enter the amount"
+  "Select the period for automatic quota reset": "Select the period for automatic quota reset",
+  "Minimum 60 seconds. Enter the number of seconds between resets.": "Minimum 60 seconds. Enter the number of seconds between resets.",
+  "Note: Quota will be reset to the current remaining value at the specified interval.": "Note: Quota will be reset to the current remaining value at the specified interval."
 }

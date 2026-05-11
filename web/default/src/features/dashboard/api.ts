@@ -50,3 +50,14 @@ export async function getUptimeStatus() {
   )
   return res.data
 }
+
+export async function getQuotaDataByTokens(params: {
+  start_timestamp: number
+  end_timestamp: number
+}) {
+  const res = await api.get<{ success: boolean; data: QuotaDataItem[] }>(
+    '/api/data/tokens',
+    { params }
+  )
+  return res.data
+}

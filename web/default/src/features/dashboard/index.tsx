@@ -51,6 +51,12 @@ const LazyUserCharts = lazy(() =>
   }))
 )
 
+const LazyTokenCharts = lazy(() =>
+  import('./components/tokens/token-charts').then((m) => ({
+    default: m.TokenCharts,
+  }))
+)
+
 function LogStatCardsFallback() {
   return (
     <div className='overflow-hidden rounded-lg border'>
@@ -93,6 +99,10 @@ const SECTION_META: Record<
     titleKey: 'Model Call Analytics',
     descriptionKey: 'View model call count analytics and charts',
   },
+  tokens: {
+    titleKey: 'Token Consumption Ranking',
+    descriptionKey: 'View token consumption statistics and ranking',
+  },
   users: {
     titleKey: 'User Analytics',
     descriptionKey: 'View user consumption statistics and charts',
@@ -132,7 +142,7 @@ export function Dashboard() {
   const visibleSections = useMemo(
     () =>
       DASHBOARD_SECTION_IDS.filter(
-        (section) => section !== 'overview' && (section !== 'users' || isAdmin)
+        (section) => section !== 'overview' && (section === 'models' || isAdmin)
       ),
     [isAdmin]
   )
@@ -226,6 +236,13 @@ export function Dashboard() {
                 </Suspense>
               </FadeIn>
             </>
+          )}
+          {activeSection === 'tokens' && (
+            <FadeIn>
+              <Suspense fallback={<ModelChartsFallback />}>
+                <LazyTokenCharts />
+              </Suspense>
+            </FadeIn>
           )}
           {activeSection === 'users' && (
             <FadeIn>

@@ -35,6 +35,7 @@ import {
   updateMapValue,
   initializeMaps,
   processUserData,
+  processTokenData,
 } from '../../helpers/dashboard';
 
 const USER_COLORS = [
@@ -329,6 +330,7 @@ export const useDashboardCharts = (
   });
 
   // ========== Admin: 用户消耗趋势 ==========
+  // ========== Admin: 用户消耗趋势 ==========
   const [spec_user_trend, setSpecUserTrend] = useState({
     type: 'area',
     data: [{ id: 'userTrendData', values: [] }],
@@ -361,6 +363,103 @@ export const useDashboardCharts = (
       dimension: {
         content: [{
           key: (datum) => datum['User'],
+          value: (datum) => datum['rawQuota'] || 0,
+        }],
+        updateContent: (array) => {
+          array.sort((a, b) => b.value - a.value);
+          let sum = 0;
+          for (let i = 0; i < array.length; i++) {
+            let value = parseFloat(array[i].value);
+            if (isNaN(value)) value = 0;
+            sum += value;
+            array[i].value = renderQuota(value, 4);
+          }
+          array.unshift({
+            key: t('总计'),
+            value: renderQuota(sum, 4),
+          });
+          return array;
+        },
+      },
+    },
+    color: { type: 'ordinal', range: USER_COLORS },
+  });
+
+  // ========== Admin: 令牌消耗排行 ==========
+  const [spec_token_rank, setSpecTokenRank] = useState({
+    type: 'bar',
+    data: [{ id: 'tokenRankData', values: [] }],
+    xField: 'rawQuota',
+    yField: 'Token',
+    seriesField: 'Token',
+    direction: 'horizontal',
+    legends: { visible: false },
+    title: {
+      visible: true,
+      text: t('令牌消耗排行'),
+      subtext: '',
+    },
+    bar: {
+      state: { hover: { stroke: '#000', lineWidth: 1 } },
+    },
+    label: {
+      visible: true,
+      position: 'outside',
+      formatMethod: (value, datum) => renderQuota(datum['rawQuota'] || 0, 2),
+    },
+    axes: [{
+      orient: 'left',
+      type: 'band',
+      label: { visible: true },
+    }, {
+      orient: 'bottom',
+      type: 'linear',
+      visible: false,
+    }],
+    tooltip: {
+      mark: {
+        content: [{
+          key: (datum) => datum['Token'],
+          value: (datum) => renderQuota(datum['rawQuota'] || 0, 4),
+        }],
+      },
+    },
+    color: { type: 'ordinal', range: USER_COLORS },
+  });
+
+  // ========== Admin: 令牌消耗趋势 ==========
+  const [spec_token_trend, setSpecTokenTrend] = useState({
+    type: 'area',
+    data: [{ id: 'tokenTrendData', values: [] }],
+    xField: 'Time',
+    yField: 'rawQuota',
+    seriesField: 'Token',
+    stack: false,
+    legends: { visible: true, selectMode: 'single' },
+    title: {
+      visible: true,
+      text: t('令牌消耗趋势'),
+      subtext: '',
+    },
+    axes: [{
+      orient: 'left',
+      label: {
+        formatMethod: (value) => renderQuota(value, 2),
+      },
+    }],
+    area: { style: { fillOpacity: 0.15 } },
+    line: { style: { lineWidth: 2 } },
+    point: { visible: false },
+    tooltip: {
+      mark: {
+        content: [{
+          key: (datum) => datum['Token'],
+          value: (datum) => renderQuota(datum['rawQuota'] || 0, 4),
+        }],
+      },
+      dimension: {
+        content: [{
+          key: (datum) => datum['Token'],
           value: (datum) => datum['rawQuota'] || 0,
         }],
         updateContent: (array) => {
@@ -607,6 +706,51 @@ export const useDashboardCharts = (
     [dataExportDefaultTime, t],
   );
 
+  // ========== 令牌维度图表数据处理 ==========
+  const updateTokenChartData = useCallback(
+    (data) => {
+      const { rankingData, trendData: tokenTrend } = processTokenData(
+        data,
+        dataExportDefaultTime,
+        10,
+      );
+
+      const tokenRankValues = rankingData.map((item) => ({
+        Token: item.Token,
+        rawQuota: item.Quota,
+        Quota: getQuotaWithUnit(item.Quota, 4),
+      })).sort((a, b) => b.rawQuota - a.rawQuota);
+
+      const totalTokenQuota = rankingData.reduce((s, i) => s + i.Quota, 0);
+
+      setSpecTokenRank((prev) => ({
+        ...prev,
+        data: [{ id: 'tokenRankData', values: tokenRankValues }],
+        title: {
+          ...prev.title,
+          subtext: `${t('总计')}：${renderQuota(totalTokenQuota, 2)}`,
+        },
+      }));
+
+      const tokenTrendValues = tokenTrend.map((item) => ({
+        Time: item.Time,
+        Token: item.Token,
+        rawQuota: item.Quota,
+        Usage: item.Quota ? getQuotaWithUnit(item.Quota, 4) : 0,
+      }));
+
+      setSpecTokenTrend((prev) => ({
+        ...prev,
+        data: [{ id: 'tokenTrendData', values: tokenTrendValues }],
+        title: {
+          ...prev.title,
+          subtext: `${t('总计')}：${renderQuota(totalTokenQuota, 2)}`,
+        },
+      }));
+    },
+    [dataExportDefaultTime, t],
+  );
+
   // ========== 初始化图表主题 ==========
   useEffect(() => {
     initVChartSemiTheme({
@@ -621,8 +765,11 @@ export const useDashboardCharts = (
     spec_rank_bar,
     spec_user_rank,
     spec_user_trend,
+    spec_token_rank,
+    spec_token_trend,
     updateChartData,
     updateUserChartData,
+    updateTokenChartData,
     generateModelColors,
   };
 };

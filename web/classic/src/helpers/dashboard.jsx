@@ -442,3 +442,58 @@ export const processUserData = (data, dataExportDefaultTime, limit = 10) => {
 
   return { rankingData, trendData, topUsers };
 };
+
+export const processTokenData = (data, dataExportDefaultTime, limit = 10) => {
+  const tokenQuotaTotal = new Map();
+  data.forEach((item) => {
+    const tokenName = item.token_name || 'Unknown Token';
+    const prev = tokenQuotaTotal.get(tokenName) || 0;
+    tokenQuotaTotal.set(tokenName, prev + item.quota);
+  });
+
+  const sorted = Array.from(tokenQuotaTotal.entries()).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const topTokens = sorted.slice(0, limit).map(([t]) => t);
+  const topTokenSet = new Set(topTokens);
+
+  const rankingData = sorted.slice(0, limit).map(([tokenName, quota]) => ({
+    Token: tokenName,
+    Quota: quota,
+  }));
+
+  const showYear = isDataCrossYear(data.map((item) => item.created_at));
+
+  const timeTokenMap = new Map();
+  const allTimePoints = new Set();
+
+  data.forEach((item) => {
+    const timeKey = timestamp2string1(
+      item.created_at,
+      dataExportDefaultTime,
+      showYear,
+    );
+    allTimePoints.add(timeKey);
+    const token = topTokenSet.has(item.token_name) ? item.token_name : null;
+    if (!token) return;
+    const key = `${timeKey}-${token}`;
+    const prev = timeTokenMap.get(key) || { quota: 0 };
+    timeTokenMap.set(key, { quota: prev.quota + item.quota });
+  });
+
+  const sortedTimePoints = Array.from(allTimePoints).sort();
+  const trendData = [];
+  sortedTimePoints.forEach((time) => {
+    topTokens.forEach((token) => {
+      const key = `${time}-${token}`;
+      const val = timeTokenMap.get(key);
+      trendData.push({
+        Time: time,
+        Token: token,
+        Quota: val?.quota || 0,
+      });
+    });
+  });
+
+  return { rankingData, trendData, topTokens };
+};

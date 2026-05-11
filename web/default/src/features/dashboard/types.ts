@@ -9,6 +9,7 @@ export interface QuotaDataItem {
   user_id?: number
   username?: string
   model_name?: string
+  token_name?: string
   created_at: number
   token_used?: number
   count?: number
@@ -81,6 +82,12 @@ export interface ProcessedChartData {
 export interface ProcessedUserChartData {
   spec_user_rank: VChartSpec
   spec_user_trend: VChartSpec
+}
+
+export interface ProcessedTokenChartData {
+  spec_token_rank: VChartSpec
+  spec_token_trend: VChartSpec
+  totalQuotaDisplay: string
 }
 
 // ============================================================================

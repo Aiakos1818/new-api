@@ -92,6 +92,10 @@ const Dashboard = () => {
       if (userData && userData.length > 0) {
         dashboardCharts.updateUserChartData(userData);
       }
+      const tokenData = await dashboardData.loadTokenQuotaData();
+      if (tokenData && tokenData.length > 0) {
+        dashboardCharts.updateTokenChartData(tokenData);
+      }
     }
   };
 
@@ -196,6 +200,8 @@ const Dashboard = () => {
             spec_rank_bar={dashboardCharts.spec_rank_bar}
             spec_user_rank={dashboardCharts.spec_user_rank}
             spec_user_trend={dashboardCharts.spec_user_trend}
+            spec_token_rank={dashboardCharts.spec_token_rank}
+            spec_token_trend={dashboardCharts.spec_token_trend}
             isAdminUser={dashboardData.isAdminUser}
             CARD_PROPS={CARD_PROPS}
             CHART_CONFIG={CHART_CONFIG}
