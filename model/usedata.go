@@ -129,11 +129,12 @@ func GetQuotaDataGroupByUser(startTime int64, endTime int64) (quotaData []*Quota
 
 func GetQuotaDataGroupByToken(startTime int64, endTime int64) (quotaData []*QuotaData, err error) {
 	var quotaDatas []*QuotaData
-	err = DB.Table("quota_data").
-		Select("token_name, created_at, sum(count) as count, sum(quota) as quota, sum(token_used) as token_used").
+	err = LOG_DB.Table("logs").
+		Select("token_name, created_at - created_at % 3600 as created_at, count(*) as count, sum(quota) as quota, sum(prompt_tokens + completion_tokens) as token_used").
 		Where("created_at >= ? and created_at <= ?", startTime, endTime).
 		Where("token_name != ''").
-		Group("token_name, created_at").
+		Where("type = ?", LogTypeConsume).
+		Group("token_name, created_at - created_at % 3600").
 		Find(&quotaDatas).Error
 	return quotaDatas, err
 }
