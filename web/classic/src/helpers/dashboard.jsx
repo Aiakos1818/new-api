@@ -443,7 +443,7 @@ export const processUserData = (data, dataExportDefaultTime, limit = 10) => {
   return { rankingData, trendData, topUsers };
 };
 
-export const processTokenData = (data, dataExportDefaultTime, limit = 10) => {
+export const processTokenData = (data, dataExportDefaultTime) => {
   const tokenQuotaTotal = new Map();
   data.forEach((item) => {
     const tokenName = item.token_name || 'Unknown Token';
@@ -454,10 +454,10 @@ export const processTokenData = (data, dataExportDefaultTime, limit = 10) => {
   const sorted = Array.from(tokenQuotaTotal.entries()).sort(
     (a, b) => b[1] - a[1],
   );
-  const topTokens = sorted.slice(0, limit).map(([t]) => t);
+  const topTokens = sorted.map(([t]) => t);
   const topTokenSet = new Set(topTokens);
 
-  const rankingData = sorted.slice(0, limit).map(([tokenName, quota]) => ({
+  const rankingData = sorted.map(([tokenName, quota]) => ({
     Token: tokenName,
     Quota: quota,
   }));

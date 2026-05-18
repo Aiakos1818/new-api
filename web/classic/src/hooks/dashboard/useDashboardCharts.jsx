@@ -712,7 +712,6 @@ export const useDashboardCharts = (
       const { rankingData, trendData: tokenTrend } = processTokenData(
         data,
         dataExportDefaultTime,
-        10,
       );
 
       const tokenRankValues = rankingData.map((item) => ({
