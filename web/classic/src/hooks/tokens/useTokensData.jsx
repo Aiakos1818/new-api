@@ -93,11 +93,13 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
 
   // Sync page data from API response
   const syncPageData = (payload) => {
-    setTokens(payload.items || []);
+    const items = payload.items || [];
+    setTokens(items);
     setTokenCount(payload.total || 0);
     setActivePage(payload.page || 1);
     setPageSize(payload.page_size || pageSize);
     setShowKeys({});
+    return items;
   };
 
   // Load tokens function
@@ -106,18 +108,24 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
     setSearchMode(false);
     const res = await API.get(`/api/token/?p=${page}&size=${size}`);
     const { success, message, data } = res.data;
+    setLoading(false);
     if (success) {
-      syncPageData(data);
+      return syncPageData(data);
     } else {
       showError(message);
     }
-    setLoading(false);
   };
 
   // Refresh function
-  const refresh = async (page = activePage) => {
-    await loadTokens(page);
-    setSelectedKeys([]);
+  const refresh = async (page = activePage, keepSelection = false) => {
+    const prevIds = keepSelection ? selectedKeys.map((t) => t.id) : [];
+    const newTokens = await loadTokens(page);
+    if (keepSelection && prevIds.length > 0) {
+      const newSelected = (newTokens || []).filter((t) => prevIds.includes(t.id));
+      setSelectedKeys(newSelected);
+    } else {
+      setSelectedKeys([]);
+    }
   };
 
   // Copy text function

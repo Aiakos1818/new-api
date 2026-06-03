@@ -95,6 +95,8 @@ const EditTokenModal = (props) => {
     tokenCount: 1,
     quota_reset_period: 'never',
     quota_reset_custom_seconds: 0,
+    quota_reset_value: 0,
+    quota_reset_value_amount: 0,
   });
 
   const handleCancel = () => {
@@ -185,6 +187,9 @@ const EditTokenModal = (props) => {
       data.remain_amount = Number(
         quotaToDisplayAmount(data.remain_quota || 0).toFixed(6),
       );
+      data.quota_reset_value_amount = Number(
+        quotaToDisplayAmount(data.quota_reset_value || 0).toFixed(6),
+      );
       if (formApiRef.current) {
         formApiRef.current.setValues({ ...getInitValues(), ...data });
       }
@@ -255,6 +260,9 @@ const EditTokenModal = (props) => {
         localInputs.quota_reset_period === 'custom'
           ? Number(localInputs.quota_reset_custom_seconds || 0)
           : 0;
+      localInputs.quota_reset_value = localInputs.quota_reset_value_amount
+        ? displayAmountToQuota(localInputs.quota_reset_value_amount)
+        : 0;
       let res = await API.put(`/api/token/`, {
         ...localInputs,
         id: parseInt(props.editingToken.id),
@@ -303,6 +311,9 @@ const EditTokenModal = (props) => {
           localInputs.quota_reset_period === 'custom'
             ? Number(localInputs.quota_reset_custom_seconds || 0)
             : 0;
+        localInputs.quota_reset_value = localInputs.quota_reset_value_amount
+          ? displayAmountToQuota(localInputs.quota_reset_value_amount)
+          : 0;
         let res = await API.post(`/api/token/`, localInputs);
         const { success, message } = res.data;
         if (success) {
@@ -661,13 +672,29 @@ const EditTokenModal = (props) => {
                       />
                     )}
                   </Col>
-                  {values.quota_reset_period !== 'never' && (
-                    <Col span={24}>
-                      <div className='text-xs text-gray-500 mt-1'>
-                        {t('额度将在重置周期到达时恢复为当前的剩余额度值')}
-                      </div>
-                    </Col>
-                  )}
+                  <Col span={12}>
+                    <Form.InputNumber
+                      field='quota_reset_value_amount'
+                      label={t('刷新额度')}
+                      prefix={getCurrencyConfig().symbol}
+                      placeholder={t('留空则恢复为当前总额度')}
+                      precision={6}
+                      min={0}
+                      step={0.000001}
+                      style={{
+                        width: '100%',
+                        display: values.quota_reset_period === 'never' ? 'none' : 'block',
+                      }}
+                    />
+                  </Col>
+                  <Col span={12}>
+                    <div
+                      className='text-xs text-gray-500 mt-7'
+                      style={{ display: values.quota_reset_period === 'never' ? 'none' : 'block' }}
+                    >
+                      {t('设置后，每次刷新将重置为固定额度；留空则恢复为当前剩余的额度值')}
+                    </div>
+                  </Col>
                 </Row>
               </Card>
 

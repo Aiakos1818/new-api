@@ -29,6 +29,7 @@ export const apiKeySchema = z.object({
   allow_ips: z.string().nullish().default(''),
   quota_reset_period: z.string().default('never'),
   quota_reset_custom_seconds: z.number().default(0),
+  quota_reset_value: z.number().default(0),
   last_reset_time: z.number().default(0),
   next_reset_time: z.number().default(0),
 })
@@ -80,6 +81,7 @@ export interface ApiKeyFormData {
   cross_group_retry: boolean
   quota_reset_period: string
   quota_reset_custom_seconds: number
+  quota_reset_value: number
 }
 
 // ============================================================================

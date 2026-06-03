@@ -22,6 +22,8 @@ import { Button, Space } from '@douyinfe/semi-ui';
 import { showError } from '../../../helpers';
 import CopyTokensModal from './modals/CopyTokensModal';
 import DeleteTokensModal from './modals/DeleteTokensModal';
+import SetQuotaModal from './modals/SetQuotaModal';
+import BatchAutoRefreshModal from './modals/BatchAutoRefreshModal';
 
 const TokensActions = ({
   selectedKeys,
@@ -29,6 +31,7 @@ const TokensActions = ({
   setShowEdit,
   batchCopyTokens,
   batchDeleteTokens,
+  refresh,
   t,
 }) => {
   // Modal states
@@ -44,6 +47,9 @@ const TokensActions = ({
     setShowCopyModal(true);
   };
 
+  const [showSetQuotaModal, setShowSetQuotaModal] = useState(false);
+  const [showAutoRefreshModal, setShowAutoRefreshModal] = useState(false);
+
   // Handle delete selected tokens with confirmation
   const handleDeleteSelectedTokens = () => {
     if (selectedKeys.length === 0) {
@@ -53,11 +59,31 @@ const TokensActions = ({
     setShowDeleteModal(true);
   };
 
+  // Handle set quota for selected tokens
+  const handleSetQuota = () => {
+    if (selectedKeys.length === 0) {
+      showError(t('请至少选择一个令牌！'));
+      return;
+    }
+    setShowSetQuotaModal(true);
+  };
+
+  // Handle auto refresh for selected tokens
+  const handleAutoRefresh = () => {
+    if (selectedKeys.length === 0) {
+      showError(t('请至少选择一个令牌！'));
+      return;
+    }
+    setShowAutoRefreshModal(true);
+  };
+
   // Handle delete confirmation
   const handleConfirmDelete = () => {
     batchDeleteTokens();
     setShowDeleteModal(false);
   };
+
+  const setQuotaTokens = selectedKeys || [];
 
   return (
     <>
@@ -93,6 +119,24 @@ const TokensActions = ({
         >
           {t('删除所选令牌')}
         </Button>
+
+        <Button
+          type='secondary'
+          className='flex-1 md:flex-initial'
+          onClick={handleSetQuota}
+          size='small'
+        >
+          {t('设置所选令牌额度')}
+        </Button>
+
+        <Button
+          type='secondary'
+          className='flex-1 md:flex-initial'
+          onClick={handleAutoRefresh}
+          size='small'
+        >
+          {t('设置自动刷新额度')}
+        </Button>
       </div>
 
       <CopyTokensModal
@@ -108,6 +152,20 @@ const TokensActions = ({
         onConfirm={handleConfirmDelete}
         selectedKeys={selectedKeys}
         t={t}
+      />
+
+      <BatchAutoRefreshModal
+        visible={showAutoRefreshModal}
+        onClose={() => setShowAutoRefreshModal(false)}
+        tokens={setQuotaTokens}
+        onSuccess={() => refresh(undefined, true)}
+      />
+
+      <SetQuotaModal
+        visible={showSetQuotaModal}
+        onClose={() => setShowSetQuotaModal(false)}
+        tokens={setQuotaTokens}
+        onSuccess={() => refresh(undefined, true)}
       />
     </>
   );

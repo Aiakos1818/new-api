@@ -547,11 +547,38 @@ export function ApiKeysMutateDrawer({
               )}
 
               {form.watch('quota_reset_period') !== 'never' && (
-                <div className='rounded-lg border border-muted bg-muted/50 px-3 py-2'>
-                  <p className='text-muted-foreground text-xs'>
-                    {t('Note: Quota will be reset to the current remaining value at the specified interval.')}
-                  </p>
-                </div>
+                <>
+                  <FormField
+                    control={form.control}
+                    name='quota_reset_value_dollars'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Reset Quota Value ($)')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type='number'
+                            min='0'
+                            step='0.01'
+                            placeholder={t('Enter quota value to reset to')}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('If set, the quota will be reset to this fixed value instead of the current total.')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className='rounded-lg border border-muted bg-muted/50 px-3 py-2'>
+                    <p className='text-muted-foreground text-xs'>
+                      {t('Note: Quota will be reset automatically at the specified interval.')}
+                    </p>
+                  </div>
+                </>
               )}
             </ApiKeyFormSection>
 

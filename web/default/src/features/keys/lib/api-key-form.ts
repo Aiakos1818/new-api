@@ -19,6 +19,7 @@ export const apiKeyFormSchema = z.object({
   tokenCount: z.number().min(1).optional(),
   quota_reset_period: z.enum(['never', 'daily', 'weekly', 'monthly', 'custom']).default('never'),
   quota_reset_custom_seconds: z.number().min(0).optional(),
+  quota_reset_value_dollars: z.number().min(0).optional(),
 })
 
 export type ApiKeyFormValues = z.infer<typeof apiKeyFormSchema>
@@ -39,6 +40,7 @@ export const API_KEY_FORM_DEFAULT_VALUES: ApiKeyFormValues = {
   tokenCount: 1,
   quota_reset_period: 'never',
   quota_reset_custom_seconds: 0,
+  quota_reset_value_dollars: 0,
 }
 
 // ============================================================================
@@ -67,6 +69,7 @@ export function transformFormDataToPayload(
     cross_group_retry: data.group === 'auto' ? !!data.cross_group_retry : false,
     quota_reset_period: data.quota_reset_period || 'never',
     quota_reset_custom_seconds: data.quota_reset_custom_seconds || 0,
+    quota_reset_value: data.quota_reset_value_dollars ? parseQuotaFromDollars(data.quota_reset_value_dollars) : 0,
   }
 }
 
@@ -93,5 +96,6 @@ export function transformApiKeyToFormDefaults(
     tokenCount: 1,
     quota_reset_period: apiKey.quota_reset_period || 'never',
     quota_reset_custom_seconds: apiKey.quota_reset_custom_seconds || 0,
+    quota_reset_value_dollars: apiKey.quota_reset_value ? quotaUnitsToDollars(apiKey.quota_reset_value) : 0,
   }
 }

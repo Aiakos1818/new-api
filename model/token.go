@@ -34,6 +34,7 @@ type Token struct {
 	// Quota auto refresh settings
 	QuotaResetPeriod        string `json:"quota_reset_period" gorm:"type:varchar(16);default:'never'"` // never/daily/weekly/monthly/custom
 	QuotaResetCustomSeconds int64  `json:"quota_reset_custom_seconds" gorm:"type:bigint;default:0"`
+	QuotaResetValue         int    `json:"quota_reset_value" gorm:"type:bigint;default:0"`            // fixed quota value to reset to; 0 means use remain+used
 	LastResetTime          int64  `json:"last_reset_time" gorm:"type:bigint;default:0"`
 	NextResetTime          int64  `json:"next_reset_time" gorm:"type:bigint;default:0;index"`
 }
@@ -311,7 +312,7 @@ func (token *Token) Update() (err error) {
 	}()
 	err = DB.Model(token).Select("name", "status", "expired_time", "remain_quota", "unlimited_quota",
 		"model_limits_enabled", "model_limits", "allow_ips", "group", "cross_group_retry",
-		"quota_reset_period", "quota_reset_custom_seconds", "last_reset_time", "next_reset_time").Updates(token).Error
+		"quota_reset_period", "quota_reset_custom_seconds", "quota_reset_value", "last_reset_time", "next_reset_time").Updates(token).Error
 	return err
 }
 
@@ -581,7 +582,11 @@ func ResetTokenQuota(token *Token, initialQuota int, now int64) error {
 		return errors.New("token is nil")
 	}
 
-	token.RemainQuota = initialQuota
+	if token.QuotaResetValue > 0 {
+		token.RemainQuota = token.QuotaResetValue
+	} else {
+		token.RemainQuota = initialQuota
+	}
 	token.UsedQuota = 0
 	token.LastResetTime = now
 	token.NextResetTime = CalcNextTokenResetTime(time.Unix(now, 0), token, token.ExpiredTime)
@@ -638,7 +643,11 @@ func ResetDueTokens(limit int) (int, error) {
 				return nil
 			}
 
-			locked.RemainQuota = locked.UsedQuota
+			if locked.QuotaResetValue > 0 {
+				locked.RemainQuota = locked.QuotaResetValue
+			} else {
+				locked.RemainQuota = locked.RemainQuota + locked.UsedQuota
+			}
 			locked.UsedQuota = 0
 			locked.LastResetTime = base.Unix()
 			locked.NextResetTime = next
