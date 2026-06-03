@@ -452,6 +452,7 @@ func UpdateToken(c *gin.Context) {
 		// Quota auto refresh settings
 		cleanToken.QuotaResetPeriod = model.NormalizeTokenResetPeriod(token.QuotaResetPeriod)
 		cleanToken.QuotaResetCustomSeconds = token.QuotaResetCustomSeconds
+		cleanToken.QuotaResetValue = token.QuotaResetValue
 
 		// Initialize reset times if auto-refresh is being enabled
 		if cleanToken.QuotaResetPeriod != model.TokenResetNever && cleanToken.LastResetTime == 0 {
