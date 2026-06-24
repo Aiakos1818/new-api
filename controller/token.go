@@ -131,7 +131,9 @@ func setTokenAutoGroups(c *gin.Context, token *model.Token, groups []string) boo
 func GetAllTokens(c *gin.Context) {
 	userId := c.GetInt("id")
 	pageInfo := common.GetPageQuery(c)
-	tokens, err := model.GetAllUserTokens(userId, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+	sortField := c.DefaultQuery("sort_field", "id")
+	sortAscending := c.DefaultQuery("sort_order", "desc") == "asc"
+	tokens, err := model.GetAllUserTokens(userId, pageInfo.GetStartIdx(), pageInfo.GetPageSize(), sortField, sortAscending)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -148,8 +150,10 @@ func SearchTokens(c *gin.Context) {
 	token := c.Query("token")
 
 	pageInfo := common.GetPageQuery(c)
+	sortField := c.DefaultQuery("sort_field", "id")
+	sortAscending := c.DefaultQuery("sort_order", "desc") == "asc"
 
-	tokens, total, err := model.SearchUserTokens(userId, keyword, token, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+	tokens, total, err := model.SearchUserTokens(userId, keyword, token, pageInfo.GetStartIdx(), pageInfo.GetPageSize(), sortField, sortAscending)
 	if err != nil {
 		common.ApiError(c, err)
 		return

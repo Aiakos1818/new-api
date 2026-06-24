@@ -119,10 +119,31 @@ func (token *Token) GetIpLimits() []string {
 	return ipLimits
 }
 
-func GetAllUserTokens(userId int, startIdx int, num int) ([]*Token, error) {
+// supportedSortFields 白名单：仅允许排序的字段
+var supportedSortFields = map[string]bool{
+	"id":           true,
+	"name":         true,
+	"remain_quota": true,
+	"created_time": true,
+}
+
+// buildSortOrder 根据传入的字段名和方向，返回安全的 ORDER BY 子句。
+// 字段名不在白名单中时回退到 "id"，方向非法时回退到 "desc"。
+func buildSortOrder(sortField string, sortAscending bool) string {
+	if !supportedSortFields[sortField] {
+		sortField = "id"
+	}
+	order := "desc"
+	if sortAscending {
+		order = "asc"
+	}
+	return sortField + " " + order
+}
+
+func GetAllUserTokens(userId int, startIdx int, num int, sortField string, sortAscending bool) ([]*Token, error) {
 	var tokens []*Token
 	var err error
-	err = DB.Where("user_id = ?", userId).Order("id desc").Limit(num).Offset(startIdx).Find(&tokens).Error
+	err = DB.Where("user_id = ?", userId).Order(buildSortOrder(sortField, sortAscending)).Limit(num).Offset(startIdx).Find(&tokens).Error
 	return tokens, err
 }
 
@@ -172,7 +193,7 @@ func validateLikePattern(input string) error {
 
 const searchHardLimit = 100
 
-func SearchUserTokens(userId int, keyword string, token string, offset int, limit int) (tokens []*Token, total int64, err error) {
+func SearchUserTokens(userId int, keyword string, token string, offset int, limit int, sortField string, sortAscending bool) (tokens []*Token, total int64, err error) {
 	// model 层强制截断
 	if limit <= 0 || limit > searchHardLimit {
 		limit = searchHardLimit
@@ -225,7 +246,7 @@ func SearchUserTokens(userId int, keyword string, token string, offset int, limi
 	}
 
 	// 再分页查数据
-	err = baseQuery.Order("id desc").Offset(offset).Limit(limit).Find(&tokens).Error
+	err = baseQuery.Order(buildSortOrder(sortField, sortAscending)).Offset(offset).Limit(limit).Find(&tokens).Error
 	if err != nil {
 		common.SysError("failed to search tokens: " + err.Error())
 		return nil, 0, errors.New("搜索令牌失败")
