@@ -47,6 +47,27 @@ import {
   IconEyeClosed,
 } from '@douyinfe/semi-icons';
 
+// Sortable column header
+const SortHeader = ({ title, field, sortField, sortAscending, onSort }) => {
+  const isActive = sortField === field;
+  return (
+    <div
+      className='cursor-pointer select-none flex items-center gap-1'
+      onClick={() => onSort(field)}
+    >
+      <span>{title}</span>
+      <span
+        style={{
+          color: isActive ? 'var(--semi-color-primary)' : 'var(--semi-color-text-2)',
+          fontSize: 12,
+        }}
+      >
+        {isActive ? (sortAscending ? '\u2191' : '\u2193') : '\u2195'}
+      </span>
+    </div>
+  );
+};
+
 // progress color helper
 const getProgressColor = (pct) => {
   if (pct === 100) return 'var(--semi-color-success)';
@@ -480,10 +501,13 @@ export const getTokensColumns = ({
   setShowEdit,
   refresh,
   groupRatios = {},
+  sortField,
+  sortAscending,
+  onSort,
 }) => {
   return [
     {
-      title: t('名称'),
+      title: <SortHeader title={t('名称')} field='name' sortField={sortField} sortAscending={sortAscending} onSort={onSort} />,
       dataIndex: 'name',
     },
     {
@@ -493,7 +517,7 @@ export const getTokensColumns = ({
       render: (text, record) => renderStatus(text, record, t),
     },
     {
-      title: t('剩余额度/总额度'),
+      title: <SortHeader title={t('剩余额度/总额度')} field='remain_quota' sortField={sortField} sortAscending={sortAscending} onSort={onSort} />,
       key: 'quota_usage',
       render: (text, record) => renderQuotaUsage(text, record, t),
     },

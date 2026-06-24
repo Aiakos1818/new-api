@@ -69,6 +69,9 @@ const TokensTable = (tokensData) => {
       setShowEdit,
       refresh,
       groupRatios,
+      sortField: tokensData.sortField,
+      sortAscending: tokensData.sortAscending,
+      onSort: tokensData.handleSort,
     });
   }, [
     t,
@@ -84,6 +87,9 @@ const TokensTable = (tokensData) => {
     setShowEdit,
     refresh,
     groupRatios,
+    tokensData.sortField,
+    tokensData.sortAscending,
+    tokensData.handleSort,
   ]);
 
   // Handle compact mode by removing fixed positioning

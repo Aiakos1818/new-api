@@ -49,6 +49,10 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
   const [searching, setSearching] = useState(false);
   const [searchMode, setSearchMode] = useState(false); // 是否处于搜索结果视图
 
+  // Sort state
+  const [sortField, setSortField] = useState('id');
+  const [sortAscending, setSortAscending] = useState(false);
+
   // Selection state
   const [selectedKeys, setSelectedKeys] = useState([]);
 
@@ -106,7 +110,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
   const loadTokens = async (page = 1, size = pageSize) => {
     setLoading(true);
     setSearchMode(false);
-    const res = await API.get(`/api/token/?p=${page}&size=${size}`);
+    const res = await API.get(`/api/token/?p=${page}&size=${size}&sort_field=${sortField}&sort_order=${sortAscending ? 'asc' : 'desc'}`);
     const { success, message, data } = res.data;
     setLoading(false);
     if (success) {
@@ -315,7 +319,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
     }
     setSearching(true);
     const res = await API.get(
-      `/api/token/search?keyword=${encodeURIComponent(searchKeyword)}&token=${encodeURIComponent(searchToken)}&p=${normalizedPage}&size=${normalizedSize}`,
+      `/api/token/search?keyword=${encodeURIComponent(searchKeyword)}&token=${encodeURIComponent(searchToken)}&p=${normalizedPage}&size=${normalizedSize}&sort_field=${sortField}&sort_order=${sortAscending ? 'asc' : 'desc'}`,
     );
     const { success, message, data } = res.data;
     if (success) {
@@ -327,19 +331,51 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
     setSearching(false);
   };
 
-  // Sort tokens function
-  const sortToken = (key) => {
-    if (tokens.length === 0) return;
+  // Sort tokens — server-side sort, re-fetches from API
+  const handleSort = (field) => {
+    const newAscending = sortField === field ? !sortAscending : true;
+    setSortField(field);
+    setSortAscending(newAscending);
     setLoading(true);
-    let sortedTokens = [...tokens];
-    sortedTokens.sort((a, b) => {
-      return ('' + a[key]).localeCompare(b[key]);
-    });
-    if (sortedTokens[0].id === tokens[0].id) {
-      sortedTokens.reverse();
+    const sortParam = `&sort_field=${field}&sort_order=${newAscending ? 'asc' : 'desc'}`;
+    if (searchMode) {
+      const { searchKeyword, searchToken } = getFormValues();
+      if (searchKeyword === '' && searchToken === '') {
+        API.get(`/api/token/?p=1&size=${pageSize}${sortParam}`).then((res) => {
+          setLoading(false);
+          const { success, message, data } = res.data;
+          if (success) {
+            setSearchMode(false);
+            syncPageData(data);
+          } else {
+            showError(message);
+          }
+        });
+        return;
+      }
+      API.get(
+        `/api/token/search?keyword=${encodeURIComponent(searchKeyword)}&token=${encodeURIComponent(searchToken)}&p=1&size=${pageSize}${sortParam}`,
+      ).then((res) => {
+        setLoading(false);
+        const { success, message, data } = res.data;
+        if (success) {
+          setSearchMode(true);
+          syncPageData(data);
+        } else {
+          showError(message);
+        }
+      });
+    } else {
+      API.get(`/api/token/?p=1&size=${pageSize}${sortParam}`).then((res) => {
+        setLoading(false);
+        const { success, message, data } = res.data;
+        if (success) {
+          syncPageData(data);
+        } else {
+          showError(message);
+        }
+      });
     }
-    setTokens(sortedTokens);
-    setLoading(false);
   };
 
   // Page handlers
@@ -468,6 +504,8 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
     pageSize,
     searching,
     groupRatios,
+    sortField,
+    sortAscending,
 
     // Selection state
     selectedKeys,
@@ -505,7 +543,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
     onOpenLink,
     manageToken,
     searchTokens,
-    sortToken,
+    handleSort,
     handlePageChange,
     handlePageSizeChange,
     rowSelection,
