@@ -393,6 +393,7 @@ export const useDashboardCharts = (
     yField: 'Token',
     seriesField: 'Token',
     direction: 'horizontal',
+    height: 300,
     legends: { visible: false },
     title: {
       visible: true,
@@ -725,6 +726,7 @@ export const useDashboardCharts = (
       setSpecTokenRank((prev) => ({
         ...prev,
         data: [{ id: 'tokenRankData', values: tokenRankValues }],
+        height: Math.max(300, tokenRankValues.length * 32 + 40),
         title: {
           ...prev.title,
           subtext: `${t('总计')}：${renderQuota(totalTokenQuota, 2)}`,

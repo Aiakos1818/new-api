@@ -568,6 +568,25 @@ html.dark .sbg-variant-green {
   background: transparent;
 }
 
+/* 令牌图表滚动条样式 */
+.chart-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chart-scroll::-webkit-scrollbar-thumb {
+  background: rgba(var(--semi-grey-2), 0.3);
+  border-radius: 2px;
+}
+
+.chart-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--semi-grey-2), 0.5);
+}
+
+.chart-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 /* 隐藏内容区域滚动条 */
 .pricing-scroll-hide,
 .model-test-scroll,

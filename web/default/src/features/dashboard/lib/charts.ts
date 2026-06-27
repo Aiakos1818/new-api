@@ -1058,6 +1058,7 @@ export function processTokenChartData(
       yField: 'Token',
       seriesField: 'Token',
       direction: 'horizontal',
+      height: Math.max(300, rankValues.length * 32 + 40),
       title: {
         visible: true,
         text: tt('Token Consumption Ranking'),
