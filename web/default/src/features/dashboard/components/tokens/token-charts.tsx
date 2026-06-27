@@ -201,7 +201,7 @@ export function TokenCharts() {
                 <div className='text-sm font-semibold'>{t(chart.labelKey)}</div>
               </div>
 
-              <div className='h-96 p-2'>
+              <div className={`h-96 p-2 ${chart.value === 'rank' ? 'overflow-y-auto scrollbar-themed' : ''}`}>
                 {isLoading ? (
                   <Skeleton className='h-full w-full' />
                 ) : (
