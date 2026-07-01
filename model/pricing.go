@@ -333,12 +333,13 @@ func updatePricing() {
 			audioCompletionRatio := ratio_setting.GetAudioCompletionRatio(model)
 			pricing.AudioCompletionRatio = &audioCompletionRatio
 		}
-		if slotName, slotMultiplier := ratio_setting.GetActiveTimeSlot(model); slotName != "" {
-			pricing.ActiveTimeSlot = slotName
-			if slotMultiplier != 1.0 {
-				pricing.TimeSlotMultiplier = &slotMultiplier
-				pricing.ModelRatio = pricing.ModelRatio * slotMultiplier
-				pricing.ModelPrice = pricing.ModelPrice * slotMultiplier
+		if pricing.QuotaType == 0 {
+			if slotName, slotMultiplier := ratio_setting.GetActiveTimeSlot(model); slotName != "" {
+				pricing.ActiveTimeSlot = slotName
+				if slotMultiplier != 1.0 {
+					pricing.TimeSlotMultiplier = &slotMultiplier
+					pricing.ModelRatio = pricing.ModelRatio * slotMultiplier
+				}
 			}
 		}
 		if billingMode := billing_setting.GetBillingMode(model); billingMode == billing_setting.BillingModeTieredExpr {

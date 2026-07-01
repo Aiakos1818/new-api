@@ -347,9 +347,6 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
 			tieredBillingApplied = true
 			tieredResult = tieredRes
 			summary.Quota = composeTieredTextQuota(relayInfo, summary, tieredQuota, tieredRes)
-			if relayInfo.PriceData.TimeSlotMultiplier > 0 && relayInfo.PriceData.TimeSlotMultiplier != 1 {
-				summary.Quota = int(float64(summary.Quota) * relayInfo.PriceData.TimeSlotMultiplier)
-			}
 		}
 	}
 
