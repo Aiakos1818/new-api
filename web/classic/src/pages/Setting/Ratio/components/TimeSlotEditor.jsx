@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Input, Tag, Typography } from '@douyinfe/semi-ui';
+import { Button, Checkbox, Input, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 
 const { Text } = Typography;
@@ -84,10 +84,9 @@ const TimeSlotEditor = ({ timeSlots = [], onChange, t }) => {
         >
           <div className='mb-3 flex items-center justify-between'>
             <div className='flex items-center gap-2'>
-              <input
-                type='checkbox'
+              <Checkbox
                 checked={slot.enabled}
-                onChange={(e) => updateSlot(idx, 'enabled', e.target.checked)}
+                onChange={(e) => updateSlot(idx, 'enabled', e.target.target.checked)}
               />
               <Input
                 placeholder={t('Slot name')}
@@ -138,7 +137,7 @@ const TimeSlotEditor = ({ timeSlots = [], onChange, t }) => {
                 min='0'
                 value={slot.multiplier}
                 onChange={(v) =>
-                  updateSlot(idx, 'multiplier', parseFloat(v) || 1)
+                  updateSlot(idx, 'multiplier', v === '' ? 1 : parseFloat(v))
                 }
                 style={{ width: 100, marginTop: 4 }}
               />

@@ -1103,14 +1103,12 @@ export function useModelPricingEditorState({
         ),
       ];
 
-      if (Object.keys(timeSlotOutput).length > 0) {
-        requestQueue.push(
-          API.put('/api/option/', {
-            key: 'time_slot_pricing',
-            value: JSON.stringify(timeSlotOutput, null, 2),
-          }),
-        );
-      }
+      requestQueue.push(
+        API.put('/api/option/', {
+          key: 'time_slot_pricing',
+          value: JSON.stringify(timeSlotOutput, null, 2),
+        }),
+      );
 
       const results = await Promise.all(requestQueue);
       for (const res of results) {

@@ -610,10 +610,12 @@ export const ModelRatioVisualEditor = memo(
           billingExpr,
           { fallback: {}, silent: true }
         )
-        const timeSlotPricingMap = safeJsonParse<Record<string, unknown[]>>(
-          '',
-          { fallback: {}, silent: true }
-        )
+        const timeSlotPricingMap: Record<string, unknown[]> = {}
+        for (const m of models) {
+          if (m.timeSlots && m.timeSlots.length > 0) {
+            timeSlotPricingMap[m.name] = m.timeSlots
+          }
+        }
 
         delete priceMap[data.name]
         delete ratioMap[data.name]
@@ -709,6 +711,7 @@ export const ModelRatioVisualEditor = memo(
         audioCompletionRatio,
         billingMode,
         billingExpr,
+        models,
         onChange,
       ]
     )

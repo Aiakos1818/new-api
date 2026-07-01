@@ -157,17 +157,12 @@ export const ModelRow = memo(function ModelRow(props: ModelRowProps) {
                   </span>
                 </>
               )}
-            {model.billing_mode === 'time_slot' && model.active_time_slot && (
+            {model.active_time_slot && model.time_slot_multiplier != null && model.time_slot_multiplier !== 1 && (
               <>
                 <span className='text-muted-foreground/30'>·</span>
                 <span className='rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'>
-                  {t('Time Slot Pricing')}
+                  {model.time_slot_multiplier}x
                 </span>
-                {model.time_slot_multiplier != null && model.time_slot_multiplier !== 1 && (
-                  <span className='bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium'>
-                    {model.time_slot_multiplier}x
-                  </span>
-                )}
               </>
             )}
             {isDynamicPricing && (
