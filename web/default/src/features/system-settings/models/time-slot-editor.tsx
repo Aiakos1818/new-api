@@ -165,7 +165,7 @@ export function TimeSlotEditor({ timeSlots, onChange }: TimeSlotEditorProps) {
                 min='0'
                 value={slot.multiplier}
                 onChange={(e) =>
-                  updateSlot(idx, 'multiplier', parseFloat(e.target.value) || 1)
+                  updateSlot(idx, 'multiplier', e.target.value === '' ? 1 : parseFloat(e.target.value))
                 }
                 className='mt-1 h-7 text-xs'
               />

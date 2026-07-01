@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -23,14 +24,14 @@ type TimeSlotConfig map[string][]TimeSlot
 
 var (
 	timeSlotConfig   TimeSlotConfig
-	timeSlotLoadLock sync.RWMutex
-	timeSlotLoaded   bool
+	timeSlotMu       sync.Mutex
+	timeSlotLoaded   atomic.Bool
 )
 
 func loadTimeSlotConfig() {
-	timeSlotLoadLock.Lock()
-	defer timeSlotLoadLock.Unlock()
-	if timeSlotLoaded {
+	timeSlotMu.Lock()
+	defer timeSlotMu.Unlock()
+	if timeSlotLoaded.Load() {
 		return
 	}
 	common.OptionMapRWMutex.RLock()
@@ -45,28 +46,19 @@ func loadTimeSlotConfig() {
 	if timeSlotConfig == nil {
 		timeSlotConfig = make(TimeSlotConfig)
 	}
-	timeSlotLoaded = true
+	timeSlotLoaded.Store(true)
 }
 
 func InvalidateTimeSlotCache() {
-	timeSlotLoadLock.Lock()
-	defer timeSlotLoadLock.Unlock()
-	timeSlotLoaded = false
+	timeSlotLoaded.Store(false)
 }
 
 func GetTimeSlotConfig() TimeSlotConfig {
-	if !timeSlotLoaded {
+	if !timeSlotLoaded.Load() {
 		loadTimeSlotConfig()
-	} else {
-		timeSlotLoadLock.RLock()
-		loaded := timeSlotLoaded
-		timeSlotLoadLock.RUnlock()
-		if !loaded {
-			loadTimeSlotConfig()
-		}
 	}
-	timeSlotLoadLock.RLock()
-	defer timeSlotLoadLock.RUnlock()
+	timeSlotMu.Lock()
+	defer timeSlotMu.Unlock()
 	if timeSlotConfig == nil {
 		return make(TimeSlotConfig)
 	}
@@ -183,11 +175,11 @@ func parseTimeRange(tr string) (startMinutes, endMinutes int, ok bool) {
 
 	var startHour, startMin, endHour, endMin int
 	_, err := fmt.Sscanf(strings.TrimSpace(parts[0]), "%d:%d", &startHour, &startMin)
-	if err != nil {
+	if err != nil || startHour < 0 || startHour > 23 || startMin < 0 || startMin > 59 {
 		return 0, 0, false
 	}
 	_, err = fmt.Sscanf(strings.TrimSpace(parts[1]), "%d:%d", &endHour, &endMin)
-	if err != nil {
+	if err != nil || endHour < 0 || endHour > 23 || endMin < 0 || endMin > 59 {
 		return 0, 0, false
 	}
 
