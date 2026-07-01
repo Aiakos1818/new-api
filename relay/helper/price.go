@@ -120,6 +120,10 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		preConsumedQuota = int(modelPrice * common.QuotaPerUnit * groupRatioInfo.GroupRatio)
 	}
 
+	// Apply time slot multiplier
+	tsName, tsMultiplier := ratio_setting.GetActiveTimeSlot(info.OriginModelName)
+	preConsumedQuota = int(float64(preConsumedQuota) * tsMultiplier)
+
 	// check if free model pre-consume is disabled
 	if !operation_setting.GetQuotaSetting().EnableFreeModelPreConsume {
 		// if model price or ratio is 0, do not pre-consume quota
@@ -154,6 +158,8 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		CacheCreation5mRatio: cacheCreationRatio5m,
 		CacheCreation1hRatio: cacheCreationRatio1h,
 		QuotaToPreConsume:    preConsumedQuota,
+		TimeSlotMultiplier:   tsMultiplier,
+		TimeSlotName:         tsName,
 	}
 
 	if common.DebugEnabled {
@@ -213,6 +219,10 @@ func ModelPriceHelperPerCall(c *gin.Context, info *relaycommon.RelayInfo) (types
 		}
 	}
 
+	// Apply time slot multiplier
+	tsName, tsMultiplier := ratio_setting.GetActiveTimeSlot(info.OriginModelName)
+	quota = int(float64(quota) * tsMultiplier)
+
 	priceData := types.PriceData{
 		FreeModel:      freeModel,
 		ModelPrice:     modelPrice,
@@ -220,6 +230,8 @@ func ModelPriceHelperPerCall(c *gin.Context, info *relaycommon.RelayInfo) (types
 		UsePrice:       usePrice,
 		Quota:          quota,
 		GroupRatioInfo: groupRatioInfo,
+		TimeSlotMultiplier:   tsMultiplier,
+		TimeSlotName:         tsName,
 	}
 	return priceData, nil
 }
@@ -275,6 +287,10 @@ func modelPriceHelperTiered(c *gin.Context, info *relaycommon.RelayInfo, promptT
 		}
 	}
 
+	// Apply time slot multiplier
+	tsName, tsMultiplier := ratio_setting.GetActiveTimeSlot(info.OriginModelName)
+	preConsumedQuota = billingexpr.QuotaRound(float64(preConsumedQuota) * tsMultiplier)
+
 	exprHash := billingexpr.ExprHashString(exprStr)
 	snapshot := &billingexpr.BillingSnapshot{
 		BillingMode:               billing_setting.BillingModeTieredExpr,
@@ -297,6 +313,8 @@ func modelPriceHelperTiered(c *gin.Context, info *relaycommon.RelayInfo, promptT
 		FreeModel:         freeModel,
 		GroupRatioInfo:    groupRatioInfo,
 		QuotaToPreConsume: preConsumedQuota,
+		TimeSlotMultiplier:   tsMultiplier,
+		TimeSlotName:         tsName,
 	}
 
 	if common.DebugEnabled {

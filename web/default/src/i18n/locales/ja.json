@@ -3874,6 +3874,23 @@
     "Zhipu": "Zhipu",
     "Zhipu V4": "Zhipu V 4",
     "Zoom": "ズーム",
-    "Legacy Format Template": "旧フォーマットテンプレート"
+    "Legacy Format Template": "旧フォーマットテンプレート",
+    "Time Slot Pricing": "Time Slot Pricing",
+    "Time Slots": "Time Slots",
+    "Add Time Slot": "Add Time Slot",
+    "Slot name": "Slot name",
+    "Time Ranges": "Time Ranges",
+    "Timezone": "Timezone",
+    "Weekdays": "Weekdays",
+    "Sun": "Sun",
+    "Mon": "Mon",
+    "Tue": "Tue",
+    "Wed": "Wed",
+    "Thu": "Thu",
+    "Fri": "Fri",
+    "Sat": "Sat",
+    "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
+    "+ Add range": "+ Add range",
+    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
   }
 }

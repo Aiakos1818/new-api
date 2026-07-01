@@ -62,6 +62,7 @@ type ModelRow = {
   billingMode?: string
   billingExpr?: string
   requestRuleExpr?: string
+  timeSlots?: import('@/features/pricing/types').TimeSlot[]
   hasConflict: boolean
 }
 
@@ -276,14 +277,14 @@ export const ModelRatioVisualEditor = memo(
         imageRatio: model.imageRatio,
         audioRatio: model.audioRatio,
         audioCompletionRatio: model.audioCompletionRatio,
-        billingMode:
-          model.billingMode === 'tiered_expr'
+        billingMode: model.billingMode === 'tiered_expr'
             ? 'tiered_expr'
             : model.price && model.price !== ''
               ? 'per-request'
               : 'per-token',
         billingExpr: model.billingExpr,
         requestRuleExpr: model.requestRuleExpr,
+        timeSlots: model.timeSlots,
       })
       setDialogOpen(true)
     }, [])
@@ -609,6 +610,10 @@ export const ModelRatioVisualEditor = memo(
           billingExpr,
           { fallback: {}, silent: true }
         )
+        const timeSlotPricingMap = safeJsonParse<Record<string, unknown[]>>(
+          '',
+          { fallback: {}, silent: true }
+        )
 
         delete priceMap[data.name]
         delete ratioMap[data.name]
@@ -628,6 +633,10 @@ export const ModelRatioVisualEditor = memo(
           if (!value || value === '') return
           const parsed = parseFloat(value)
           if (Number.isFinite(parsed)) target[data.name] = parsed
+        }
+
+        if (data.timeSlots && data.timeSlots.length > 0) {
+          timeSlotPricingMap[data.name] = data.timeSlots
         }
 
         if (data.billingMode === 'tiered_expr') {
@@ -682,6 +691,12 @@ export const ModelRatioVisualEditor = memo(
           'billing_setting.billing_expr',
           JSON.stringify(billingExprMap, null, 2)
         )
+        if (Object.keys(timeSlotPricingMap).length > 0) {
+          onChange(
+            'time_slot_pricing',
+            JSON.stringify(timeSlotPricingMap, null, 2)
+          )
+        }
       },
       [
         modelPrice,

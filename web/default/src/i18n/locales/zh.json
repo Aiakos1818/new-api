@@ -3874,6 +3874,23 @@
     "Zhipu": "智谱",
     "Zhipu V4": "智谱 V4",
     "Zoom": "缩放",
-    "Legacy Format Template": "旧格式模板"
+    "Legacy Format Template": "旧格式模板",
+    "Time Slot Pricing": "时段定价",
+    "Time Slots": "时段",
+    "Add Time Slot": "添加时段",
+    "Slot name": "时段名称",
+    "Time Ranges": "时间范围",
+    "Timezone": "时区",
+    "Weekdays": "星期",
+    "Sun": "日",
+    "Mon": "一",
+    "Tue": "二",
+    "Wed": "三",
+    "Thu": "四",
+    "Fri": "五",
+    "Sat": "六",
+    "No time slots configured. Add one to enable time-based pricing.": "尚未配置时段。添加一个时段以启用按时段定价。",
+    "+ Add range": "+ 添加范围",
+    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "定义不同时段的价格倍率。倍率将叠加在模型基础价格之上。"
   }
 }

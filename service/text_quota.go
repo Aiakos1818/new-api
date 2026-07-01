@@ -285,6 +285,9 @@ func calculateTextQuotaSummary(ctx *gin.Context, relayInfo *relaycommon.RelayInf
 		if !ratio.IsZero() && quotaCalculateDecimal.LessThanOrEqual(decimal.Zero) {
 			quotaCalculateDecimal = decimal.NewFromInt(1)
 		}
+		if relayInfo.PriceData.TimeSlotMultiplier > 0 && relayInfo.PriceData.TimeSlotMultiplier != 1 {
+			quotaCalculateDecimal = quotaCalculateDecimal.Mul(decimal.NewFromFloat(relayInfo.PriceData.TimeSlotMultiplier))
+		}
 		summary.Quota = int(quotaCalculateDecimal.Round(0).IntPart())
 	} else {
 		quotaCalculateDecimal := dModelPrice.Mul(dQuotaPerUnit).Mul(dGroupRatio)
@@ -294,6 +297,9 @@ func calculateTextQuotaSummary(ctx *gin.Context, relayInfo *relaycommon.RelayInf
 			for _, otherRatio := range relayInfo.PriceData.OtherRatios {
 				quotaCalculateDecimal = quotaCalculateDecimal.Mul(decimal.NewFromFloat(otherRatio))
 			}
+		}
+		if relayInfo.PriceData.TimeSlotMultiplier > 0 && relayInfo.PriceData.TimeSlotMultiplier != 1 {
+			quotaCalculateDecimal = quotaCalculateDecimal.Mul(decimal.NewFromFloat(relayInfo.PriceData.TimeSlotMultiplier))
 		}
 		summary.Quota = int(quotaCalculateDecimal.Round(0).IntPart())
 	}
@@ -395,6 +401,10 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
 		other["usage_semantic"] = "anthropic"
 	} else {
 		other = GenerateTextOtherInfo(ctx, relayInfo, summary.ModelRatio, summary.GroupRatio, summary.CompletionRatio, summary.CacheTokens, summary.CacheRatio, summary.ModelPrice, relayInfo.PriceData.GroupRatioInfo.GroupSpecialRatio)
+	}
+	if relayInfo.PriceData.TimeSlotMultiplier > 0 && relayInfo.PriceData.TimeSlotMultiplier != 1 {
+		other["time_slot_multiplier"] = relayInfo.PriceData.TimeSlotMultiplier
+		other["time_slot_name"] = relayInfo.PriceData.TimeSlotName
 	}
 	if adminRejectReason != "" {
 		other["reject_reason"] = adminRejectReason

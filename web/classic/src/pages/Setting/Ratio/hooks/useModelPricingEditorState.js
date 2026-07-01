@@ -42,6 +42,7 @@ const EMPTY_MODEL = {
   audioOutputPrice: '',
   billingExpr: '',
   requestRuleExpr: '',
+  timeSlots: [],
   rawRatios: {
     modelRatio: '',
     completionRatio: '',
@@ -122,6 +123,7 @@ const normalizeCompletionRatioMeta = (rawMeta) => {
 };
 
 const buildModelState = (name, sourceMaps) => {
+  const timeSlots = (sourceMaps.TimeSlotPricing?.[name]) || [];
   const billingMode = sourceMaps.ModelBillingMode?.[name];
   if (billingMode === 'tiered_expr') {
     const fullBillingExpr = sourceMaps.ModelBillingExpr?.[name] || '';
@@ -133,6 +135,7 @@ const buildModelState = (name, sourceMaps) => {
       billingMode: 'tiered_expr',
       billingExpr,
       requestRuleExpr,
+      timeSlots,
       rawRatios: { ...EMPTY_MODEL.rawRatios },
       hasConflict: false,
     };
@@ -162,6 +165,7 @@ const buildModelState = (name, sourceMaps) => {
     ...EMPTY_MODEL,
     name,
     billingMode: hasValue(fixedPrice) ? 'per-request' : 'per-token',
+    timeSlots,
     fixedPrice,
     inputPrice,
     completionRatioLocked: completionRatioMeta.locked,
@@ -648,6 +652,7 @@ export function useModelPricingEditorState({
       AudioCompletionRatio: parseOptionJSON(options.AudioCompletionRatio),
       ModelBillingMode: parseOptionJSON(options['billing_setting.billing_mode']),
       ModelBillingExpr: parseOptionJSON(options['billing_setting.billing_expr']),
+      TimeSlotPricing: parseOptionJSON(options['time_slot_pricing']),
     };
 
     const names = new Set([
@@ -663,6 +668,7 @@ export function useModelPricingEditorState({
       ...Object.keys(sourceMaps.AudioCompletionRatio),
       ...Object.keys(sourceMaps.ModelBillingMode),
       ...Object.keys(sourceMaps.ModelBillingExpr),
+      ...Object.keys(sourceMaps.TimeSlotPricing),
     ]);
 
     const nextModels = Array.from(names)
@@ -883,6 +889,14 @@ export function useModelPricingEditorState({
     });
   };
 
+  const handleTimeSlotsChange = (slots) => {
+    if (!selectedModel) return;
+    upsertModel(selectedModel.name, (model) => ({
+      ...model,
+      timeSlots: slots,
+    }));
+  };
+
   const handleBillingExprChange = (newExpr) => {
     if (!selectedModel) return;
     upsertModel(selectedModel.name, (model) => ({
@@ -1034,12 +1048,17 @@ export function useModelPricingEditorState({
         AudioCompletionRatio: {},
       };
 
+      const timeSlotOutput = {};
+
       const tieredOutput = {
         'billing_setting.billing_mode': {},
         'billing_setting.billing_expr': {},
       };
 
       for (const model of models) {
+        if (model.timeSlots && model.timeSlots.length > 0) {
+          timeSlotOutput[model.name] = model.timeSlots;
+        }
         if (model.billingMode === 'tiered_expr') {
           const finalBillingExpr = combineBillingExpr(
             model.billingExpr,
@@ -1084,6 +1103,15 @@ export function useModelPricingEditorState({
         ),
       ];
 
+      if (Object.keys(timeSlotOutput).length > 0) {
+        requestQueue.push(
+          API.put('/api/option/', {
+            key: 'time_slot_pricing',
+            value: JSON.stringify(timeSlotOutput, null, 2),
+          }),
+        );
+      }
+
       const results = await Promise.all(requestQueue);
       for (const res of results) {
         if (!res?.data?.success) {
@@ -1125,6 +1153,7 @@ export function useModelPricingEditorState({
     handleBillingModeChange,
     handleBillingExprChange,
     handleRequestRuleExprChange,
+    handleTimeSlotsChange,
     handleSubmit,
     addModel,
     deleteModel,

@@ -160,7 +160,13 @@ const PricingCardView = ({
         -
       </Tag>
     );
-    if (record.quota_type === 1) {
+    if (record.billing_mode === 'time_slot') {
+      billingTag = (
+        <Tag key='billing' shape='circle' color='blue' size='small'>
+          {record.active_time_slot || t('时段')}
+        </Tag>
+      );
+    } else if (record.quota_type === 1) {
       billingTag = (
         <Tag key='billing' shape='circle' color='teal' size='small'>
           {t('按次计费')}
@@ -268,6 +274,14 @@ const PricingCardView = ({
                         {model.model_name}
                       </h3>
                       <div className='flex flex-col gap-1 text-xs mt-1'>
+                        {model.billing_mode === 'time_slot' && (
+                          <Tag color='blue' size='small' style={{ marginBottom: 4, alignSelf: 'flex-start' }}>
+                            {model.active_time_slot || t('按时段')}
+                            {model.time_slot_multiplier != null && model.time_slot_multiplier !== 1
+                              ? ` ${model.time_slot_multiplier}x`
+                              : ''}
+                          </Tag>
+                        )}
                         {priceData.isDynamicPricing ? (
                           formatDynamicPriceSummary(priceData.billingExpr, t, priceData.usedGroupRatio)
                         ) : (

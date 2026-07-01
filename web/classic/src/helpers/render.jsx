@@ -1317,6 +1317,8 @@ function renderPriceSimpleCore({
   image = false,
   imageRatio = 1.0,
   isSystemPromptOverride = false,
+  timeSlotMultiplier,
+  timeSlotName,
   displayMode = 'price',
   outputMode = 'text',
 }) {
@@ -1345,7 +1347,15 @@ function renderPriceSimpleCore({
         tone: 'primary',
         text: getGroupRatioText(groupRatio, user_group_ratio),
       },
-    ];
+      timeSlotMultiplier && timeSlotMultiplier !== 1
+        ? {
+            tone: 'secondary',
+            text: timeSlotName
+              ? i18next.t('时段 {{name}} {{multiplier}}x', { name: timeSlotName, multiplier: timeSlotMultiplier })
+              : i18next.t('时段倍率 {{multiplier}}x', { multiplier: timeSlotMultiplier }),
+          }
+        : null,
+    ].filter(Boolean);
 
     if (modelPrice !== -1) {
       segments.push({
@@ -1662,6 +1672,8 @@ export function renderModelPrice(opts) {
     audio_input_price: audioInputPrice = 0,
     image_generation_call: imageGenerationCall = false,
     image_generation_call_price: imageGenerationCallPrice = 0,
+    time_slot_multiplier: timeSlotMultiplier,
+    time_slot_name: timeSlotName,
     displayMode = 'price',
   } = opts;
   const { ratio: effectiveGroupRatio, label: ratioLabel } = getEffectiveRatio(
@@ -1709,13 +1721,14 @@ export function renderModelPrice(opts) {
     if (audioInputTokens > 0) {
       effectiveInputTokens -= audioInputTokens;
     }
+    const timeSlotFactor = timeSlotMultiplier && timeSlotMultiplier !== 1 ? timeSlotMultiplier : 1;
     const price =
-      (effectiveInputTokens / 1000000) * inputRatioPrice * groupRatio +
+      ((effectiveInputTokens / 1000000) * inputRatioPrice * groupRatio +
       (audioInputTokens / 1000000) * audioInputPrice * groupRatio +
       (completionTokens / 1000000) * completionRatioPrice * groupRatio +
       (webSearchCallCount / 1000) * webSearchPrice * groupRatio +
       (fileSearchCallCount / 1000) * fileSearchPrice * groupRatio +
-      imageGenerationCallPrice * groupRatio;
+      imageGenerationCallPrice * groupRatio) * timeSlotFactor;
 
     let inputDesc = '';
     if (image && imageOutputTokens > 0) {
@@ -1764,13 +1777,16 @@ export function renderModelPrice(opts) {
     }
 
     const outputDesc = buildBillingText(
-      '输出 {{completion}} tokens / 1M tokens * {{symbol}}{{compPrice}}) * {{ratioType}} {{ratio}}',
+      '输出 {{completion}} tokens / 1M tokens * {{symbol}}{{compPrice}}) * {{ratioType}} {{ratio}}{{timeSlotSuffix}}',
       {
         completion: completionTokens,
         symbol,
         compPrice: formatBillingDisplayPrice(completionRatioPrice, rate),
         ratio: groupRatio,
         ratioType: ratioLabel,
+        timeSlotSuffix: timeSlotMultiplier && timeSlotMultiplier !== 1
+          ? ` * ${i18next.t('时段倍率')} ${timeSlotMultiplier}`
+          : '',
       },
     );
 
@@ -1875,6 +1891,15 @@ export function renderModelPrice(opts) {
             usdAmount: imageGenerationCallPrice,
             rate,
           })
+        : null,
+      timeSlotMultiplier && timeSlotMultiplier !== 1
+        ? buildBillingText(
+            '时段倍率{{timeSlotName}} {{timeSlotMultiplier}}',
+            {
+              timeSlotName: timeSlotName ? `（${timeSlotName}）` : '',
+              timeSlotMultiplier,
+            },
+          )
         : null,
       buildBillingText(
         '{{inputDesc}} + {{outputDesc}}{{extraServices}} = {{symbol}}{{total}}',
@@ -1984,6 +2009,11 @@ export function renderModelPrice(opts) {
         ratioType: ratioLabel,
         ratio: groupRatio,
       }),
+      timeSlotMultiplier && timeSlotMultiplier !== 1
+        ? buildBillingText('时段倍率 {{timeSlotMultiplier}}', {
+            timeSlotMultiplier,
+          })
+        : null,
     ]
       .filter(Boolean)
       .join('，'),
@@ -2380,6 +2410,8 @@ export function renderModelPriceSimple(opts) {
     image = false,
     image_ratio: imageRatio = 1.0,
     is_system_prompt_overwritten: isSystemPromptOverride = false,
+    time_slot_multiplier: timeSlotMultiplier,
+    time_slot_name: timeSlotName,
     provider = 'openai',
     displayMode = 'price',
     outputMode = 'text',
@@ -2400,6 +2432,8 @@ export function renderModelPriceSimple(opts) {
     image,
     imageRatio,
     isSystemPromptOverride,
+    timeSlotMultiplier,
+    timeSlotName,
     displayMode,
     outputMode,
   });

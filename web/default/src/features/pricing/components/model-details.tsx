@@ -70,6 +70,14 @@ function ModelHeader(props: { model: PricingModel }) {
             ? t('Token-based')
             : t('Per Request')}
         </span>
+        {model.billing_mode === 'time_slot' && (
+          <>
+            <span className='text-muted-foreground/30'>·</span>
+            <span className='rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'>
+              {t('Time Slot Pricing')}
+            </span>
+          </>
+        )}
         {model.billing_mode === 'tiered_expr' && model.billing_expr && (
           <>
             <span className='text-muted-foreground/30'>·</span>
@@ -159,6 +167,16 @@ function PriceSection(props: {
     return (
       <section className='border-b py-4'>
         <SectionTitle>{t('Price')}</SectionTitle>
+        {model.active_time_slot && model.time_slot_multiplier != null && model.time_slot_multiplier !== 1 && (
+          <div className='mb-2 flex items-center gap-1.5'>
+            <span className='rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'>
+              {model.time_slot_multiplier}x
+            </span>
+            <span className='text-muted-foreground text-[10px]'>
+              {model.active_time_slot}
+            </span>
+          </div>
+        )}
         <div className='flex items-baseline justify-between'>
           <span className='text-muted-foreground text-sm'>
             {t('Per request')}

@@ -31,6 +31,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { TieredPricingEditor } from './tiered-pricing-editor'
+import { TimeSlotEditor } from './time-slot-editor'
+import type { TimeSlot } from '@/features/pricing/types'
 
 const createModelDialogSchema = (t: (key: string) => string) =>
   z.object({
@@ -63,6 +65,7 @@ export type ModelRatioData = {
   billingMode?: 'per-token' | 'per-request' | 'tiered_expr'
   billingExpr?: string
   requestRuleExpr?: string
+  timeSlots?: TimeSlot[]
 }
 
 type ModelRatioDialogProps = {
@@ -86,6 +89,7 @@ export function ModelRatioDialog({
   const [completionPrice, setCompletionPrice] = useState('')
   const [billingExpr, setBillingExpr] = useState('')
   const [requestRuleExpr, setRequestRuleExpr] = useState('')
+  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([])
   const isEditMode = !!editData
 
   const form = useForm<ModelDialogFormValues>({
@@ -109,6 +113,7 @@ export function ModelRatioDialog({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setBillingExpr(editData.billingExpr || '')
       setRequestRuleExpr(editData.requestRuleExpr || '')
+      setTimeSlots(editData.timeSlots || [])
 
       if (editData.billingMode === 'tiered_expr') {
         setPricingMode('tiered_expr')
@@ -143,6 +148,7 @@ export function ModelRatioDialog({
       setCompletionPrice('')
       setBillingExpr('')
       setRequestRuleExpr('')
+      setTimeSlots([])
       setAdvancedOpen(false)
     }
   }, [editData, form, open])
@@ -164,6 +170,7 @@ export function ModelRatioDialog({
       imageRatio: values.imageRatio || '',
       audioRatio: values.audioRatio || '',
       audioCompletionRatio: values.audioCompletionRatio || '',
+      timeSlots,
     }
 
     if (pricingMode === 'tiered_expr') {
@@ -631,6 +638,19 @@ export function ModelRatioDialog({
                     />
                   </CollapsibleContent>
                 </Collapsible>
+
+                <div className='space-y-2'>
+                  <Label className='flex items-center gap-2'>
+                    <span>{t('Time Slot Multiplier')}</span>
+                    <span className='text-muted-foreground text-xs font-normal'>
+                      {t('Optional time-based pricing multiplier')}
+                    </span>
+                  </Label>
+                  <TimeSlotEditor
+                    timeSlots={timeSlots}
+                    onChange={setTimeSlots}
+                  />
+                </div>
               </>
             )}
 

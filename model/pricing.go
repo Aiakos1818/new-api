@@ -36,6 +36,8 @@ type Pricing struct {
 	BillingMode            string                  `json:"billing_mode,omitempty"`
 	BillingExpr            string                  `json:"billing_expr,omitempty"`
 	PricingVersion         string                  `json:"pricing_version,omitempty"`
+	TimeSlotMultiplier     *float64                `json:"time_slot_multiplier,omitempty"`
+	ActiveTimeSlot         string                  `json:"active_time_slot,omitempty"`
 }
 
 type PricingVendor struct {
@@ -331,7 +333,15 @@ func updatePricing() {
 			audioCompletionRatio := ratio_setting.GetAudioCompletionRatio(model)
 			pricing.AudioCompletionRatio = &audioCompletionRatio
 		}
-		if billingMode := billing_setting.GetBillingMode(model); billingMode == "tiered_expr" {
+		if slotName, slotMultiplier := ratio_setting.GetActiveTimeSlot(model); slotName != "" {
+			pricing.ActiveTimeSlot = slotName
+			if slotMultiplier != 1.0 {
+				pricing.TimeSlotMultiplier = &slotMultiplier
+				pricing.ModelRatio = pricing.ModelRatio * slotMultiplier
+				pricing.ModelPrice = pricing.ModelPrice * slotMultiplier
+			}
+		}
+		if billingMode := billing_setting.GetBillingMode(model); billingMode == billing_setting.BillingModeTieredExpr {
 			if expr, ok := billing_setting.GetBillingExpr(model); ok && strings.TrimSpace(expr) != "" {
 				pricing.BillingMode = billingMode
 				pricing.BillingExpr = expr

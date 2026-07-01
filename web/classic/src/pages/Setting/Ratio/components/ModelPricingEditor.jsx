@@ -50,6 +50,7 @@ import {
 } from '../hooks/useModelPricingEditorState';
 import { useIsMobile } from '../../../../hooks/common/useIsMobile';
 import TieredPricingEditor from './TieredPricingEditor';
+import TimeSlotEditor from './TimeSlotEditor';
 
 const { Text } = Typography;
 const EMPTY_CANDIDATE_MODEL_NAMES = [];
@@ -126,6 +127,7 @@ export default function ModelPricingEditor({
     handleBillingModeChange,
     handleBillingExprChange,
     handleRequestRuleExprChange,
+    handleTimeSlotsChange,
     handleSubmit,
     addModel,
     deleteModel,
@@ -199,7 +201,7 @@ export default function ModelPricingEditor({
             {record.billingMode === 'per-request'
               ? t('按次计费')
               : record.billingMode === 'tiered_expr'
-                ? getExprModeLabel(record)
+                ? t('表达式/阶梯计费')
                 : t('按量计费')}
           </Tag>
         ),
@@ -693,6 +695,25 @@ export default function ModelPricingEditor({
                               ? t('当前未启用，需要时再打开即可。')
                               : ''
                         }
+                      />
+                    </Card>
+                    <Card
+                      bodyStyle={{ padding: 16 }}
+                      style={{
+                        marginBottom: 16,
+                        background: 'var(--semi-color-fill-0)',
+                      }}
+                    >
+                      <div className='mb-3'>
+                        <div className='font-medium'>{t('时段倍率')}</div>
+                        <div className='text-xs text-gray-500 mt-1'>
+                          {t('定义不同时段的价格倍率，倍率将叠加在基础价格之上。不填则始终 1 倍。')}
+                        </div>
+                      </div>
+                      <TimeSlotEditor
+                        timeSlots={selectedModel.timeSlots || []}
+                        onChange={(slots) => handleTimeSlotsChange(slots)}
+                        t={t}
                       />
                     </Card>
                   </>

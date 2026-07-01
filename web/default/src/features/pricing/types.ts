@@ -37,6 +37,10 @@ export type PricingModel = {
   billing_expr?: string
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  /** Time slot multiplier based on current time-of-day */
+  time_slot_multiplier?: number | null
+  /** Active time slot name */
+  active_time_slot?: string
 }
 
 export type PricingData = {
@@ -60,3 +64,17 @@ export type PriceType =
   | 'audio_input'
   | 'audio_output'
 export type QuotaType = 0 | 1 // 0: token-based, 1: per-request
+
+export type TimeSlot = {
+  name: string
+  enabled: boolean
+  time_ranges: string[]
+  multiplier: number
+  weekdays: number[]
+  timezone: string
+}
+
+export type ActiveTimeSlot = {
+  name: string
+  multiplier: number
+}

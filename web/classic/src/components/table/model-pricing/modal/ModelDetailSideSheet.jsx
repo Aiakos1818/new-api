@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 import React from 'react';
-import { SideSheet, Typography, Button, Divider } from '@douyinfe/semi-ui';
+import { SideSheet, Typography, Tag, Button, Divider } from '@douyinfe/semi-ui';
 import { IconClose } from '@douyinfe/semi-icons';
 
 import { useIsMobile } from '../../../../hooks/common/useIsMobile';
@@ -95,6 +95,22 @@ const ModelDetailSideSheet = ({
                 t={t}
               />
             </div>
+            {modelData.billing_mode === 'time_slot' && modelData.active_time_slot && (
+              <>
+                <Divider margin={16} />
+                <div style={{ padding: '0 24px' }}>
+                  <div className='mb-3 flex items-center gap-2'>
+                    <Tag color='blue'>{t('按时段定价')}</Tag>
+                    <Typography.Text type='tertiary' size='small'>
+                      {modelData.active_time_slot}
+                      {modelData.time_slot_multiplier != null && modelData.time_slot_multiplier !== 1
+                        ? ` (${modelData.time_slot_multiplier}x)`
+                        : ''}
+                    </Typography.Text>
+                  </div>
+                </div>
+              </>
+            )}
             {modelData.billing_mode === 'tiered_expr' && modelData.billing_expr && (
               <>
                 <Divider margin={16} />
