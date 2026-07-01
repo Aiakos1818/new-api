@@ -19,6 +19,7 @@ import (
 
 const (
 	BillingModeRatio        = "ratio"
+	BillingModeTimeSlot     = "time_slot"
 	BillingModeTieredExpr   = "tiered_expr"
 	BillingModeField        = "billing_mode"
 	BillingExprField        = "billing_expr"

@@ -140,6 +140,10 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		}
 	}
 
+	// Apply time slot multiplier
+	tsName, tsMultiplier := ratio_setting.GetActiveTimeSlot(info.OriginModelName)
+	preConsumedQuota = int(float64(preConsumedQuota) * tsMultiplier)
+
 	// check if free model pre-consume is disabled
 	if !operation_setting.GetQuotaSetting().EnableFreeModelPreConsume {
 		// if model price or ratio is 0, do not pre-consume quota
@@ -174,6 +178,8 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		CacheCreation5mRatio: cacheCreationRatio5m,
 		CacheCreation1hRatio: cacheCreationRatio1h,
 		QuotaToPreConsume:    preConsumedQuota,
+		TimeSlotMultiplier:   tsMultiplier,
+		TimeSlotName:         tsName,
 	}
 	if usePrice {
 		for name, ratio := range meta.BillingRatios {

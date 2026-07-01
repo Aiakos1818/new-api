@@ -217,6 +217,9 @@ func loadOptionsFromDatabase() {
 		}
 	}
 	applyPasskeyDomainOptions(passkeyOptions)
+
+	// 确保时段定价配置加载
+	ratio_setting.InvalidateTimeSlotCache()
 }
 
 func SyncOptions(frequency int) {
@@ -353,6 +356,10 @@ func updateOptionMap(key string, value string) (err error) {
 	// 检查是否是模型配置 - 使用更规范的方式处理
 	if handleConfigUpdate(key, value) {
 		return nil // 已由配置系统处理
+	}
+
+	if key == "time_slot_pricing" {
+		ratio_setting.InvalidateTimeSlotCache()
 	}
 
 	// 处理传统配置项...
