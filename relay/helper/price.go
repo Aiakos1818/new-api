@@ -140,9 +140,13 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		}
 	}
 
-	// Apply time slot multiplier
-	tsName, tsMultiplier := ratio_setting.GetActiveTimeSlot(info.OriginModelName)
-	preConsumedQuota = int(float64(preConsumedQuota) * tsMultiplier)
+	// Apply time slot multiplier (only for per-token/ratio-based billing)
+	var tsName string
+	var tsMultiplier float64 = 1.0
+	if !usePrice {
+		tsName, tsMultiplier = ratio_setting.GetActiveTimeSlot(info.OriginModelName)
+		preConsumedQuota = int(float64(preConsumedQuota) * tsMultiplier)
+	}
 
 	// check if free model pre-consume is disabled
 	if !operation_setting.GetQuotaSetting().EnableFreeModelPreConsume {
