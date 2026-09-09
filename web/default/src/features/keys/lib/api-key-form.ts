@@ -17,12 +17,28 @@ export const apiKeyFormSchema = z.object({
   group: z.string().optional(),
   cross_group_retry: z.boolean().optional(),
   tokenCount: z.number().min(1).optional(),
-  quota_reset_period: z.enum(['never', 'daily', 'weekly', 'monthly', 'custom']).default('never'),
+  quota_reset_period: z.enum(['never', 'daily', 'weekly', 'monthly', 'custom']),
   quota_reset_custom_seconds: z.number().min(0).optional(),
   quota_reset_value_dollars: z.number().min(0).optional(),
 })
 
 export type ApiKeyFormValues = z.infer<typeof apiKeyFormSchema>
+
+function toQuotaResetPeriod(
+  value: string | undefined | null
+): ApiKeyFormValues['quota_reset_period'] {
+  const valid: ReadonlyArray<ApiKeyFormValues['quota_reset_period']> = [
+    'never',
+    'daily',
+    'weekly',
+    'monthly',
+    'custom',
+  ]
+  if (value && (valid as readonly string[]).includes(value)) {
+    return value as ApiKeyFormValues['quota_reset_period']
+  }
+  return 'never'
+}
 
 // ============================================================================
 // Form Defaults
@@ -94,7 +110,7 @@ export function transformApiKeyToFormDefaults(
     group: apiKey.group || DEFAULT_GROUP,
     cross_group_retry: !!apiKey.cross_group_retry,
     tokenCount: 1,
-    quota_reset_period: apiKey.quota_reset_period || 'never',
+    quota_reset_period: toQuotaResetPeriod(apiKey.quota_reset_period),
     quota_reset_custom_seconds: apiKey.quota_reset_custom_seconds || 0,
     quota_reset_value_dollars: apiKey.quota_reset_value ? quotaUnitsToDollars(apiKey.quota_reset_value) : 0,
   }

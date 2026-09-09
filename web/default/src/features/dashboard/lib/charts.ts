@@ -5,6 +5,7 @@ import { MAX_CHART_TREND_POINTS } from '@/features/dashboard/constants'
 import type {
   QuotaDataItem,
   ProcessedChartData,
+  ProcessedTokenChartData,
   ProcessedUserChartData,
 } from '@/features/dashboard/types'
 

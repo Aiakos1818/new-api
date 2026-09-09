@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useCallback, type ReactNode } from 'react'
 import { useNavigate, getRouteApi } from '@tanstack/react-router'
 import { useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { ChevronDown, Eye, EyeOff, Loader2, RotateCcw, Search } from 'lucide-react'
@@ -54,7 +54,20 @@ export function CommonLogsFilterBar({
   })
   const [logType, setLogType] = useState<LogTypeValue | ''>('')
 
-  useEffect(() => {
+  const searchSignature = [
+    searchParams.startTime,
+    searchParams.endTime,
+    searchParams.channel,
+    searchParams.model,
+    searchParams.token,
+    searchParams.group,
+    searchParams.username,
+    searchParams.requestId,
+    Array.isArray(searchParams.type) ? searchParams.type.join(',') : '',
+  ].join('|')
+  const [syncedSearch, setSyncedSearch] = useState(searchSignature)
+  if (syncedSearch !== searchSignature) {
+    setSyncedSearch(searchSignature)
     const next: Partial<CommonLogFilters> = {}
     if (searchParams.startTime)
       next.startTime = new Date(searchParams.startTime)
@@ -74,17 +87,7 @@ export function CommonLogsFilterBar({
     if (Array.isArray(typeArr) && typeArr.length === 1) {
       setLogType(typeArr[0])
     }
-  }, [
-    searchParams.startTime,
-    searchParams.endTime,
-    searchParams.channel,
-    searchParams.model,
-    searchParams.token,
-    searchParams.group,
-    searchParams.username,
-    searchParams.requestId,
-    searchParams.type,
-  ])
+  }
 
   const handleChange = useCallback(
     (field: keyof CommonLogFilters, value: Date | string | undefined) => {
