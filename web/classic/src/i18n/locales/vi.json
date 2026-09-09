@@ -1,5 +1,17 @@
 {
   "translation": {
+    "为 {{count}} 个令牌设置可用模型": "Đặt mô hình khả dụng cho {{count}} token",
+    "清除 {{count}} 个令牌的模型限制": "Xóa giới hạn mô hình cho {{count}} token",
+    "清除限制（允许所有模型）": "Xóa giới hạn (cho phép tất cả mô hình)",
+    "已选择 {{count}} 个令牌，将统一设置其可用模型，未选择的令牌不受影响": "Đã chọn {{count}} token. Mô hình khả dụng của chúng sẽ được đặt đồng nhất; các token chưa chọn không bị ảnh hưởng.",
+    "已清除 {{count}} 个令牌的模型限制": "Đã xóa giới hạn mô hình cho {{count}} token",
+    "已为 {{count}} 个令牌设置可用模型": "Đã đặt mô hình khả dụng cho {{count}} token",
+    "批量设置可用模型": "Đặt mô hình khả dụng hàng loạt",
+    "没有令牌被更新，请检查选择": "Không có token nào được cập nhật, vui lòng kiểm tra lựa chọn",
+    "限制为所选模型": "Giới hạn theo mô hình đã chọn",
+    "请选择该令牌支持的模型": "Chọn các mô hình được hỗ trợ bởi token này",
+    "设置可用模型失败": "Không thể đặt mô hình khả dụng",
+    "设置所选令牌可用模型": "Đặt mô hình khả dụng cho các token đã chọn",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_one": " + Tìm kiếm Web {{count}} lần / 1K lần * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_other": " + Tìm kiếm Web {{count}} lần / 1K lần * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + 图片生成调用 {{symbol}}{{price}} / 1次 * {{ratioType}} {{ratio}}": " + Gọi tạo hình ảnh {{symbol}}{{price}} / 1 lần * {{ratioType}} {{ratio}}",

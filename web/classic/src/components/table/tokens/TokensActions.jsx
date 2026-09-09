@@ -24,6 +24,7 @@ import CopyTokensModal from './modals/CopyTokensModal';
 import DeleteTokensModal from './modals/DeleteTokensModal';
 import SetQuotaModal from './modals/SetQuotaModal';
 import BatchAutoRefreshModal from './modals/BatchAutoRefreshModal';
+import SetModelsModal from './modals/SetModelsModal';
 
 const TokensActions = ({
   selectedKeys,
@@ -49,6 +50,7 @@ const TokensActions = ({
 
   const [showSetQuotaModal, setShowSetQuotaModal] = useState(false);
   const [showAutoRefreshModal, setShowAutoRefreshModal] = useState(false);
+  const [showSetModelsModal, setShowSetModelsModal] = useState(false);
 
   // Handle delete selected tokens with confirmation
   const handleDeleteSelectedTokens = () => {
@@ -75,6 +77,15 @@ const TokensActions = ({
       return;
     }
     setShowAutoRefreshModal(true);
+  };
+
+  // Handle set available models for selected tokens
+  const handleSetModels = () => {
+    if (selectedKeys.length === 0) {
+      showError(t('请至少选择一个令牌！'));
+      return;
+    }
+    setShowSetModelsModal(true);
   };
 
   // Handle delete confirmation
@@ -137,6 +148,15 @@ const TokensActions = ({
         >
           {t('设置自动刷新额度')}
         </Button>
+
+        <Button
+          type='secondary'
+          className='flex-1 md:flex-initial'
+          onClick={handleSetModels}
+          size='small'
+        >
+          {t('设置所选令牌可用模型')}
+        </Button>
       </div>
 
       <CopyTokensModal
@@ -164,6 +184,13 @@ const TokensActions = ({
       <SetQuotaModal
         visible={showSetQuotaModal}
         onClose={() => setShowSetQuotaModal(false)}
+        tokens={setQuotaTokens}
+        onSuccess={() => refresh(undefined, true)}
+      />
+
+      <SetModelsModal
+        visible={showSetModelsModal}
+        onClose={() => setShowSetModelsModal(false)}
         tokens={setQuotaTokens}
         onSuccess={() => refresh(undefined, true)}
       />

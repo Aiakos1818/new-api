@@ -1,5 +1,17 @@
 {
   "translation": {
+    "为 {{count}} 个令牌设置可用模型": "Set available models for {{count}} token(s)",
+    "清除 {{count}} 个令牌的模型限制": "Clear model limits for {{count}} token(s)",
+    "清除限制（允许所有模型）": "Clear limits (allow all models)",
+    "已选择 {{count}} 个令牌，将统一设置其可用模型，未选择的令牌不受影响": "{{count}} token(s) selected. Their available models will be set uniformly; tokens not selected are not affected.",
+    "已清除 {{count}} 个令牌的模型限制": "Model limits cleared for {{count}} token(s)",
+    "已为 {{count}} 个令牌设置可用模型": "Available models set for {{count}} token(s)",
+    "批量设置可用模型": "Batch Set Available Models",
+    "没有令牌被更新，请检查选择": "No tokens were updated, please check your selection",
+    "限制为所选模型": "Restrict to selected models",
+    "请选择该令牌支持的模型": "Select the models supported by this token",
+    "设置可用模型失败": "Failed to set available models",
+    "设置所选令牌可用模型": "Set available models for selected tokens",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_one": " + Web search {{count}} time / 1K times * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_other": " + Web search {{count}} times / 1K times * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + 图片生成调用 {{symbol}}{{price}} / 1次 * {{ratioType}} {{ratio}}": " + Image generation call {{symbol}}{{price}} / 1 time * {{ratioType}} {{ratio}}",

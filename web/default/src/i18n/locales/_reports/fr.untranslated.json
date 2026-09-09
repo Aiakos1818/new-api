@@ -1,5 +1,4 @@
 {
-  "Go to Settings": "Go to Settings",
-  "Failed to adjust quota": "Failed to adjust quota",
-  "Select an operation mode and enter the amount": "Select an operation mode and enter the amount"
+  "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
+  "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
 }

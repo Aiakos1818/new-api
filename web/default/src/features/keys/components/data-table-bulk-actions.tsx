@@ -1,6 +1,13 @@
 import { useState, useCallback } from 'react'
 import { type Table } from '@tanstack/react-table'
-import { Copy, Trash2, Loader2, Goal, RefreshCw } from 'lucide-react'
+import {
+  Copy,
+  Trash2,
+  Loader2,
+  Goal,
+  RefreshCw,
+  ListChecks,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
@@ -13,9 +20,10 @@ import {
 import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-table'
 import { type ApiKey } from '../types'
 import { ApiKeysMultiDeleteDialog } from './api-keys-multi-delete-dialog'
-import { BatchSetQuotaDialog } from './dialogs/set-quota-dialog'
-import { BatchAutoRefreshDialog } from './dialogs/batch-auto-refresh-dialog'
 import { useApiKeys } from './api-keys-provider'
+import { BatchAutoRefreshDialog } from './dialogs/batch-auto-refresh-dialog'
+import { BatchSetModelLimitsDialog } from './dialogs/batch-set-model-limits-dialog'
+import { BatchSetQuotaDialog } from './dialogs/set-quota-dialog'
 
 type DataTableBulkActionsProps<TData> = {
   table: Table<TData>
@@ -29,6 +37,7 @@ export function DataTableBulkActions<TData>({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showSetQuota, setShowSetQuota] = useState(false)
   const [showAutoRefresh, setShowAutoRefresh] = useState(false)
+  const [showSetModelLimits, setShowSetModelLimits] = useState(false)
   const [isCopying, setIsCopying] = useState(false)
   const selectedRows = table.getFilteredSelectedRowModel().rows
 
@@ -130,6 +139,23 @@ export function DataTableBulkActions<TData>({
               variant='outline'
               size='icon'
               className='size-8'
+              onClick={() => setShowSetModelLimits(true)}
+              aria-label={t('Set available models for selected keys')}
+            >
+              <ListChecks className='size-4' />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t('Set available models for selected keys')}</p>
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='outline'
+              size='icon'
+              className='size-8'
               onClick={() => setShowAutoRefresh(true)}
               aria-label={t('Set auto refresh for selected keys')}
             >
@@ -145,6 +171,12 @@ export function DataTableBulkActions<TData>({
       <BatchAutoRefreshDialog
         open={showAutoRefresh}
         onOpenChange={setShowAutoRefresh}
+        table={table}
+      />
+
+      <BatchSetModelLimitsDialog
+        open={showSetModelLimits}
+        onOpenChange={setShowSetModelLimits}
         table={table}
       />
 

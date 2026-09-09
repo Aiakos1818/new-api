@@ -1,5 +1,7 @@
 {
   "Select the period for automatic quota reset": "Select the period for automatic quota reset",
   "Minimum 60 seconds. Enter the number of seconds between resets.": "Minimum 60 seconds. Enter the number of seconds between resets.",
-  "Note: Quota will be reset to the current remaining value at the specified interval.": "Note: Quota will be reset to the current remaining value at the specified interval."
+  "Note: Quota will be reset to the current remaining value at the specified interval.": "Note: Quota will be reset to the current remaining value at the specified interval.",
+  "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
+  "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
 }

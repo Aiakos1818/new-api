@@ -1,5 +1,17 @@
 {
   "translation": {
+    "为 {{count}} 个令牌设置可用模型": "Définir les modèles disponibles pour {{count}} jeton(s)",
+    "清除 {{count}} 个令牌的模型限制": "Effacer les limites de modèles pour {{count}} jeton(s)",
+    "清除限制（允许所有模型）": "Effacer les limites (autoriser tous les modèles)",
+    "已选择 {{count}} 个令牌，将统一设置其可用模型，未选择的令牌不受影响": "{{count}} jeton(s) sélectionné(s). Leurs modèles disponibles seront définis de manière uniforme ; les jetons non sélectionnés ne sont pas affectés.",
+    "已清除 {{count}} 个令牌的模型限制": "Limites de modèles effacées pour {{count}} jeton(s)",
+    "已为 {{count}} 个令牌设置可用模型": "Modèles disponibles définis pour {{count}} jeton(s)",
+    "批量设置可用模型": "Définir les modèles disponibles en masse",
+    "没有令牌被更新，请检查选择": "Aucun jeton mis à jour, veuillez vérifier votre sélection",
+    "限制为所选模型": "Restreindre aux modèles sélectionnés",
+    "请选择该令牌支持的模型": "Sélectionnez les modèles pris en charge par ce jeton",
+    "设置可用模型失败": "Échec de la définition des modèles disponibles",
+    "设置所选令牌可用模型": "Définir les modèles disponibles des jetons sélectionnés",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_one": " + Recherche Web {{count}} fois / 1K fois * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_many": " + Recherche Web {{count}} fois / 1K fois * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",
     " + Web搜索 {{count}}次 / 1K 次 * {{symbol}}{{price}} * {{ratioType}} {{ratio}}_other": " + Recherche Web {{count}} fois / 1K fois * {{symbol}}{{price}} * {{ratioType}} {{ratio}}",

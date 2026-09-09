@@ -93,5 +93,15 @@
   "whsec_xxx": "whsec_xxx",
   "Xinference": "Xinference",
   "Xunfei": "Xunfei",
-  "Zhipu V4": "Zhipu V4"
+  "Zhipu V4": "Zhipu V4",
+  "Time Slot Pricing": "Time Slot Pricing",
+  "Time Slots": "Time Slots",
+  "Add Time Slot": "Add Time Slot",
+  "Slot name": "Slot name",
+  "Time Ranges": "Time Ranges",
+  "Timezone": "Timezone",
+  "Weekdays": "Weekdays",
+  "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
+  "+ Add range": "+ Add range",
+  "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
 }
