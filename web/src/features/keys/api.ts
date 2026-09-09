@@ -99,6 +99,20 @@ export async function batchDeleteApiKeys(
   return res.data
 }
 
+// Batch set available models (model limits) for multiple API keys
+export async function batchSetModelLimits(
+  ids: number[],
+  model_limits_enabled: boolean,
+  model_limits: string
+): Promise<ApiResponse<number>> {
+  const res = await api.post('/api/token/batch/model-limits', {
+    ids,
+    model_limits_enabled,
+    model_limits,
+  })
+  return res.data
+}
+
 // Update API key status (enable/disable)
 export async function updateApiKeyStatus(
   id: number,

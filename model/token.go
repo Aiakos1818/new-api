@@ -508,6 +508,49 @@ func BatchDeleteTokens(ids []int, userId int) (int, error) {
 	return len(tokens), nil
 }
 
+// BatchUpdateTokenModelLimits 批量设置指定用户一组令牌的可用模型限制，返回实际更新的数量
+func BatchUpdateTokenModelLimits(ids []int, userId int, modelLimitsEnabled bool, modelLimits string) (int, error) {
+	if len(ids) == 0 {
+		return 0, errors.New("ids 不能为空！")
+	}
+
+	tx := DB.Begin()
+
+	var tokens []Token
+	if err := tx.Where("user_id = ? AND id IN (?)", userId, ids).Find(&tokens).Error; err != nil {
+		tx.Rollback()
+		return 0, err
+	}
+
+	if err := tx.Model(&Token{}).
+		Where("user_id = ? AND id IN (?)", userId, ids).
+		Updates(map[string]any{
+			"model_limits_enabled": modelLimitsEnabled,
+			"model_limits":         modelLimits,
+		}).Error; err != nil {
+		tx.Rollback()
+		return 0, err
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return 0, err
+	}
+
+	if common.RedisEnabled {
+		gopool.Go(func() {
+			for i := range tokens {
+				tokens[i].ModelLimitsEnabled = modelLimitsEnabled
+				tokens[i].ModelLimits = modelLimits
+				if err := cacheSetToken(tokens[i]); err != nil {
+					common.SysLog("failed to update token cache: " + err.Error())
+				}
+			}
+		})
+	}
+
+	return len(tokens), nil
+}
+
 func GetTokenKeysByIds(ids []int, userId int) ([]Token, error) {
 	var tokens []Token
 	err := DB.Select("id", commonKeyCol).
