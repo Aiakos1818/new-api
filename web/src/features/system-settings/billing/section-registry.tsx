@@ -111,7 +111,14 @@ const BILLING_SECTIONS = [
         modelDefaults={getModelDefaults(settings)}
         groupDefaults={getGroupDefaults(settings)}
         toolPricesDefault={settings['tool_price_setting.prices']}
-        visibleTabs={['models', 'unset-models', 'tool-prices', 'upstream-sync']}
+        timeSlotDefault={settings['time_slot_pricing']}
+        visibleTabs={[
+          'models',
+          'unset-models',
+          'tool-prices',
+          'time-slot',
+          'upstream-sync',
+        ]}
       />
     ),
   },

@@ -6806,6 +6806,18 @@
     "Sat": "Sat",
     "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
     "+ Add range": "+ Add range",
-    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
+    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.",
+    "Time slot pricing": "Time slot pricing",
+    "Apply a quota multiplier to a model during the configured time ranges and weekdays": "Apply a quota multiplier to a model during the configured time ranges and weekdays",
+    "Enable this time slot": "Enable this time slot",
+    "Delete this time slot": "Delete this time slot",
+    "Add range": "Add range",
+    "This model already has time slot pricing": "This model already has time slot pricing",
+    "Edit as JSON": "Edit as JSON",
+    "Save time slot pricing": "Save time slot pricing",
+    "Time slot pricing saved": "Time slot pricing saved",
+    "Select or type a model name": "Select or type a model name",
+    "Remove this model": "Remove this model",
+    "No model is configured with time slot pricing yet. Add a model to enable it.": "No model is configured with time slot pricing yet. Add a model to enable it."
   }
 }

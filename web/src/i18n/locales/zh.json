@@ -6806,6 +6806,18 @@
     "Sat": "Sat",
     "No time slots configured. Add one to enable time-based pricing.": "No time slots configured. Add one to enable time-based pricing.",
     "+ Add range": "+ Add range",
-    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price."
+    "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.": "Define time periods with different pricing multipliers. The multiplier is applied on top of the base model price.",
+    "Time slot pricing": "时段倍率",
+    "Apply a quota multiplier to a model during the configured time ranges and weekdays": "在设定的时间段与星期内，对模型倍率再叠加一个倍率",
+    "Enable this time slot": "启用该时段",
+    "Delete this time slot": "删除该时段",
+    "Add range": "添加时间段",
+    "This model already has time slot pricing": "该模型已配置时段倍率",
+    "Edit as JSON": "按 JSON 编辑",
+    "Save time slot pricing": "保存时段倍率",
+    "Time slot pricing saved": "时段倍率已保存",
+    "Select or type a model name": "选择或输入模型名称",
+    "Remove this model": "移除该模型",
+    "No model is configured with time slot pricing yet. Add a model to enable it.": "还没有模型配置时段倍率，添加一个模型以启用。"
   }
 }
