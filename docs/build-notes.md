@@ -1,0 +1,141 @@
+# new-api 构建与升级踩坑记录（mine 分支）
+
+> 记录在 work-desktop（`/home/aiakos/Desktop/docker/source-code/new-api`，git 2.25 / docker 26）上构建 `new-api-mine:*` 镜像、以及把 mine 分支 rebase 到上游时踩到的坑与既定做法。
+> 上游：`origin = https://github.com/QuantumNous/new-api`；推送目标：`fork = https://github.com/Aiakos1818/new-api`。
+
+## 1. 一次性环境事实
+
+| 项 | 事实 | 影响 |
+|---|---|---|
+| GitHub 直连 | work-desktop 直连 GitHub 超时 | `fetch` / `push` 必须走代理：`https_proxy=http://127.0.0.1:12344` |
+| docker.io | DNS 被污染（`auth.docker.io` 解析到 157.240.16.50），BuildKit 解析 pinned digest 必失败 | 先 `docker pull` 基础镜像（dockerd 配了 `HTTP_PROXY=localhost:12344`，能拉），再 **`DOCKER_BUILDKIT=0`** 构建 |
+| debian apt | 官方源 `Packages`(8.79MB) 卡死 | 用 `mirrors.aliyun.com`（见 §4） |
+| 本机 Go / gofmt | 系统 Go 太老（不支持泛型），`gofmt` 会对 `types.Set[string]` 报 `expected expression`，`go vet` 会因 sum.golang.org 超时报错 | 本机 Go 工具链结论不可信；编译/校验只在 `golang:1.26.1-alpine` 容器或 docker build 里做 |
+| `main.go` | `//go:embed web/dist` | 没有 dist 时单独 `go build ./...` 必失败，只能走多阶段构建 |
+| 镜像 tar 搬运 | 210 的 eno1 曾持续 link flap，跨网段长连接会黑洞 | 大文件传输走「work-desktop → 本机 → 210」两跳（237MB 实测 3s） |
+
+## 2. 标准构建命令
+
+```bash
+cd /home/aiakos/Desktop/docker/source-code/new-api
+
+# 基础镜像先拉下来（走 dockerd 的代理）
+docker pull oven/bun:1.4.0
+docker pull golang:1.26.1-alpine
+docker pull debian:bookworm-slim
+
+# 经典 builder + Go 代理
+DOCKER_BUILDKIT=0 docker build \
+  --network=host \
+  --build-arg GOPROXY="https://goproxy.cn,direct" \
+  -t new-api-mine:1.9 .
+```
+
+后台执行时**子 shell 里必须自带 `cd`**，否则 `nohup` 会在家目录找不到 Dockerfile。
+
+## 3. 校验（构建能过 ≠ 前端没问题）
+
+`bun run build` = rsbuild(SWC)，**不做类型检查**；TS 错误只会在浏览器里炸。所以单独建一个临时 Dockerfile 跑类型检查，`bun install` 层缓存可复用（秒级进入 typecheck）：
+
+```dockerfile
+# /tmp/tc.Dockerfile
+FROM oven/bun:1.4.0
+WORKDIR /build/web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY ./pkg /build/pkg          # 必须：features/pricing/lib/__tests__ 引用 pkg/billingexpr/testdata/*.json
+COPY ./web ./
+RUN bun run typecheck          # tsgo -b
+```
+
+```bash
+DOCKER_BUILDKIT=0 docker build -f /tmp/tc.Dockerfile -t new-api-web-tc .
+```
+
+lint：`bun run lint`（oxlint）在上游仓库本身就有 ~195 error，**别把全绿当目标**；只要求自己新增/改动的文件不引入新错。写代码时注意：
+
+- `import { type X } from 'y'` → 用 `import type { X } from 'y'`（`no-import-type-side-effects`）
+- 组件文件里只导出组件；helper/类型挪到 `*-utils.ts` 或 `lib/*.ts`（`react/only-export-components`）
+- 别在 `.map()` 回调里塞 `{/* eslint-disable-next-line */}`，会破坏 JSX 语法（TS1128）；优先用稳定 key
+- 给 `ApiKey` 之类的类型加字段后，记得同步测试里的 fixture
+
+## 4. Dockerfile 上必须保留 / 必须对齐上游的点
+
+自己加的（不要丢）：
+
+```dockerfile
+ARG GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=${GOPROXY}
+
+RUN sed -i 's|http://deb.debian.org|http://mirrors.aliyun.com|g; s|http://security.debian.org/debian-security|http://mirrors.aliyun.com/debian-security|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata libasan8 wget \
+    && rm -rf /var/lib/apt/lists/* && update-ca-certificates
+```
+
+- bookworm 用 **deb822** 的 `/etc/apt/sources.list.d/debian.sources`；sed 要连 URI 一起替换，否则会出现 `/debian-security/debian-security` 这种双路径
+- `ADD relaykit/go.mod ./relaykit/go.mod` **不能删**：`relaykit/` 是独立 go module（replace），缺它 `go mod download` 会失败
+- `VERSION` 文件在 upstream main 里是空的 → `/api/status` 的 `"version":""`，无法判断线上镜像。mine 分支写死（如 `v1.0.0-rc.24-mine1.9`），ldflags 与前端 `VITE_REACT_APP_VERSION` 都读它；改 `VERSION` 会使前端层缓存失效、重跑 `bun build`
+
+## 5. rebase 到上游的既定流程
+
+```bash
+git fetch origin
+git branch -f backup/pre-rebase-<旧版本> main     # 救命分支，也要 push 到 fork
+git rebase origin/main                            # git 2.25 走 am 后端
+```
+
+rebase 期间的坑：
+
+- 状态目录是 **`.git/rebase-apply`**（不是 `rebase-merge`）；脚本判断"是否还在 rebase"要看这个
+- 上游已删除 `web/classic`、并把 `web/default` 上移为 `web/`：`web/classic/**` 冲突一律 `git rm`；`web/default/**` 只有一部分能被 rename 检测到，其余会报 `could not open web/src/...`
+- 策略：**前端冲突一律取上游**（`git checkout --ours` / `git rm`），后端逐个手工合并；自定义前端 UI 之后作为独立提交移植到 `web/src`
+- 只涉及被删前端的提交会变成空提交，需 `git rebase --skip`（先确认它的内容没被前面提交带上）
+- 语义冲突示例：上游把令牌缓存写成 `invalidateTokenCacheForMutation` / `invalidateTokensCache`，旧代码里的 `cacheSetToken` / `shouldUpdateRedis` 要换成失效语义，否则 `go build` 才报错
+- 后端行为差异也要复核：1.9 的令牌更新走 `Select(...)` 白名单，新增列（`quota_reset_*` 等）必须同步加进 Select 列表
+
+push 到 fork：
+
+```bash
+export https_proxy=http://127.0.0.1:12344
+git fetch fork
+git push --force-with-lease fork main                 # 不先 fetch 会报 stale info
+git push fork backup/pre-rebase-1.8
+```
+
+## 6. 前端 i18n
+
+新版 locale 是**嵌套结构**：`web/src/i18n/locales/{en,zh}.json` → `{ "translation": { "English key": "值", ... } }`（key 就是英文原文）。批量补 key 时：
+
+- diff 要在 `["translation"]` 子对象上做，插入点定位到最后一个 `  }` 之前，缩进 4 空格
+- 只有在真的有新增时才给上一条补逗号，否则产生 trailing comma → rsbuild 报 `JSON parse error: Unexpected character }`
+- 写完必须 `json.load` 校验一遍
+
+## 7. 部署侧（210 生产）
+
+- compose：`/media/shinco_git/<uuid>/new-api-deploy/docker-compose.yml`（project `newapideploy`，`docker-compose` 1.17，需 `sudo`）
+- 数据在 **postgres:15**（`pg_data` 卷）+ `redis:latest`；`./data` 只是上传目录
+- 换版本 = 改 `image` + `docker-compose up -d new-api`（只重建应用，约 10–20s）；`docker load` 用同目录下的 `new-api-mine_*.tar`
+- **1.9 启动会跑 `MigrateRetiredFrontendOptions`**：把主题选项 `theme`(classic) 退役成 `theme.frontend=default`，界面必然变新版（1.9 已无 classic 前端）。回退 1.8 后若界面不对，改回：`update options set value='classic' where key='theme.frontend'`（约 60s 内由 SYNC_FREQUENCY 生效，无需重启）
+- 保险材料：`docker-compose.yml.bak.<时间戳>`、升级前 `newapi_pre19.dump`（`pg_dump -Fc -Z6`）、上一版镜像
+- 缓解上游连接问题的两个旋钮（1.9 起支持，1.8 会忽略）：
+  - `RELAY_RESPONSE_HEADER_TIMEOUT=120` —— 等待上游响应头上限。默认 1800；不设的话，连接被静默丢弃时只能等内核 `tcp_retries2=15`（≈15 分钟）才失败，表现为客户端"一直等待中"且"使用日志"里查不到（失败只写错误日志）
+  - `RELAY_IDLE_CONN_TIMEOUT=30` —— 空闲连接回收，必须短于 DeepSeek 边缘（腾讯云 EdgeOne）实测 <60s 的空闲关闭，避免复用僵尸连接
+  - 1.9 还带了 `ReplayableBody`（请求体可重放），连接断开后能重发而不是直接 500
+
+## 8. 速查
+
+```bash
+# 构建
+DOCKER_BUILDKIT=0 docker build --network=host \
+  --build-arg GOPROXY="https://goproxy.cn,direct" -t new-api-mine:<ver> .
+# 类型检查 / lint（只在容器里）
+DOCKER_BUILDKIT=0 docker build -f /tmp/tc.Dockerfile -t new-api-web-tc .
+# 生产切版本
+cd /media/shinco_git/<uuid>/new-api-deploy && cp -p docker-compose.yml docker-compose.yml.bak.$(date +%Y%m%d%H%M%S)
+sudo docker-compose up -d new-api
+# 观察
+curl -s localhost:3000/api/status | grep -oE '"version":"[^"]*"|"theme":"[a-z]*"'
+sudo docker logs --since 30m new-api 2>&1 | grep -c '\[ERR\]'
+sudo docker logs --since 30m new-api 2>&1 | grep "| relay |" | awk -F" \\| " '{print $5}' | sort -u
+```
