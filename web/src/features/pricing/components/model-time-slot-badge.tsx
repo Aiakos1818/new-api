@@ -21,20 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '@/components/status-badge'
 import { cn } from '@/lib/utils'
 
-import type { PricingModel } from '../types'
-
-type TimeSlotInfo = {
-  name: string
-  multiplier: number
-}
-
-export function getTimeSlotInfo(model: PricingModel): TimeSlotInfo | null {
-  const multiplier = model.time_slot_multiplier
-  if (!model.active_time_slot || multiplier == null || multiplier === 1) {
-    return null
-  }
-  return { name: model.active_time_slot, multiplier }
-}
+import { getTimeSlotInfo } from '../lib/time-slot'
 
 interface ModelTimeSlotBadgeProps {
   model: PricingModel
