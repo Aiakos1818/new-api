@@ -1093,6 +1093,7 @@ export function processTokenChartData(
       seriesField: 'Token',
       direction: 'horizontal',
       height: Math.max(300, rankValues.length * 32 + 40),
+      padding: { top: 8, right: 76, bottom: 8, left: 4 },
       title: {
         visible: true,
         text: tt('Token Consumption Ranking'),

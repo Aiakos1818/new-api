@@ -102,6 +102,7 @@ import type {
 } from '../types'
 import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
+import { ModelTimeSlotBadge } from './model-time-slot-badge'
 import { ModelDetailsApi } from './model-details-api'
 import { ModelDetailsPerformance } from './model-details-performance'
 
@@ -532,7 +533,10 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
 
   cells.push(
     <CatalogInfoCell key='type' label={t('Type')}>
-      <ModelBillingModeBadge model={model} />
+      <div className='flex flex-wrap items-center gap-1.5'>
+        <ModelBillingModeBadge model={model} />
+        <ModelTimeSlotBadge model={model} showName />
+      </div>
     </CatalogInfoCell>
   )
 
@@ -623,6 +627,7 @@ function ModelHeader(props: { model: PricingModel }) {
         )}
         <span className='text-muted-foreground/30'>·</span>
         <ModelBillingModeBadge model={model} />
+        <ModelTimeSlotBadge model={model} />
       </div>
       {description && (
         <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>

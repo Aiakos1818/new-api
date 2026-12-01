@@ -83,6 +83,10 @@ export type PricingModel = {
   billing_mode?: string
   /** Raw expression describing dynamic / tiered billing */
   billing_expr?: string
+  /** Time slot multiplier applied for the current time of day */
+  time_slot_multiplier?: number | null
+  /** Name of the time slot currently in effect */
+  active_time_slot?: string
   /** Task-plugin usage facts and their billing units. */
   billing_usage_schema?: BillingUsageSchema
   /** Display-only labeled usage vectors for pricing examples. */
