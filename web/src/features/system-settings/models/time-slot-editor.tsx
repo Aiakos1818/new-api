@@ -209,15 +209,14 @@ export function TimeSlotEditor({
             <div className='mt-1 flex flex-wrap gap-1'>
               {WEEKDAY_LABELS.map((label, wd) => (
                 <button
-                  key={wd}
+                  key={`weekday-${label}`}
                   type='button'
                   onClick={() => toggleWeekday(idx, wd)}
-                  className={
-                    'rounded px-2 py-0.5 text-[10px] font-medium transition-colors ' +
-                    (slot.weekdays.includes(wd)
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    slot.weekdays.includes(wd)
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground')
-                  }
+                      : 'bg-muted text-muted-foreground'
+                  }`}
                 >
                   {t(label)}
                 </button>
