@@ -22,6 +22,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { cn } from '@/lib/utils'
 
 import { getTimeSlotInfo } from '../lib/time-slot'
+import type { PricingModel } from '../types'
 
 interface ModelTimeSlotBadgeProps {
   model: PricingModel
