@@ -78,10 +78,50 @@ function ToolSurchargeMarker() {
   )
 }
 
+function TimeSlotMarker(props: { multiplier: number; name?: string }) {
+  const { t } = useTranslation()
+  const label = props.name
+    ? t('Time slot {{name}} applied {{multiplier}}x', {
+        name: props.name,
+        multiplier: props.multiplier,
+      })
+    : t('Time slot multiplier {{multiplier}}x', {
+        multiplier: props.multiplier,
+      })
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Badge
+            variant='warning'
+            className='h-5 cursor-help gap-0 rounded-full px-1.5'
+            role='img'
+            aria-label={label}
+            tabIndex={0}
+            data-time-slot-indicator='true'
+          >
+            <span
+              className='text-[9px] leading-none font-bold'
+              aria-hidden='true'
+            >
+              {`${props.multiplier}x`}
+            </span>
+          </Badge>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function LogCostDisplay(props: LogCostDisplayProps) {
   const { t } = useTranslation()
   const isSubscription = props.other?.billing_source === 'subscription'
   const showToolSurcharge = hasToolSurcharge(props.other)
+  const timeSlotMultiplier = props.other?.time_slot_multiplier
+  const showTimeSlot =
+    timeSlotMultiplier != null && Number.isFinite(timeSlotMultiplier) && timeSlotMultiplier !== 1
   const quota = isSubscription
     ? (props.other?.subscription_consumed ?? props.quota)
     : props.quota
@@ -134,6 +174,12 @@ export function LogCostDisplay(props: LogCostDisplayProps) {
           ) : null}
           <span className='whitespace-nowrap'>{formatLogQuota(quota)}</span>
         </StatusBadge>
+        {showTimeSlot ? (
+          <TimeSlotMarker
+            multiplier={timeSlotMultiplier}
+            name={props.other?.time_slot_name}
+          />
+        ) : null}
         {showToolSurcharge ? <ToolSurchargeMarker /> : null}
       </div>
     </TooltipProvider>

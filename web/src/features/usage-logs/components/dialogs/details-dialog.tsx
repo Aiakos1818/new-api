@@ -237,6 +237,18 @@ function BillingBreakdown(props: {
     })
   }
 
+  if (
+    other.time_slot_multiplier != null &&
+    other.time_slot_multiplier !== 1
+  ) {
+    rows.push({
+      label: other.time_slot_name
+        ? t('Time Slot Ratio ({{name}})', { name: other.time_slot_name })
+        : t('Time Slot Ratio'),
+      value: `${formatRatio(other.time_slot_multiplier)}x`,
+    })
+  }
+
   if (!isTieredExpr && isClaude && hasAnyCacheTokens(other)) {
     if (other.cache_ratio != null && other.cache_ratio !== 1) {
       rows.push({
