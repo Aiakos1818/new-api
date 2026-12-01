@@ -8,11 +8,10 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
 
 ## Build & Upgrade Notes (mine 分支)
 
-构建镜像、rebase 上游、部署到生产前先看 `docs/build-notes.md`；
-本分支相对上游的自定义功能清单与 rebase 验收表见 `docs/mine-features.md`。原文：：
-必须 `DOCKER_BUILDKIT=0` + 先 `docker pull` 基础镜像、`ARG GOPROXY=https://goproxy.cn,direct`、apt 换 `mirrors.aliyun.com`、
-typecheck 走 `bun run typecheck`（`bun run build` 不做类型检查）、本机 gofmt/go vet 版本过旧不可信、
-GitHub 需走代理、1.9 会迁移 `theme.frontend`、`RELAY_RESPONSE_HEADER_TIMEOUT` / `RELAY_IDLE_CONN_TIMEOUT` 的作用与取值。
+- 构建 / rebase / 部署的坑与既定做法：`docs/build-notes.md`
+  （代理、`DOCKER_BUILDKIT=0` + 先 `docker pull` 基础镜像、`ARG GOPROXY=https://goproxy.cn,direct`、apt 换 `mirrors.aliyun.com`、
+  typecheck 与 lint 的正确姿势、本机 gofmt/go vet 不可信、1.9 会迁移 `theme.frontend`、`RELAY_RESPONSE_HEADER_TIMEOUT` / `RELAY_IDLE_CONN_TIMEOUT`）
+- 本分支相对上游的自定义功能清单与 rebase 验收表：`docs/mine-features.md`
 
 ## Tech Stack
 
