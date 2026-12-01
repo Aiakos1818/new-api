@@ -536,16 +536,8 @@ func BatchUpdateTokenModelLimits(ids []int, userId int, modelLimitsEnabled bool,
 		return 0, err
 	}
 
-	if common.RedisEnabled {
-		gopool.Go(func() {
-			for i := range tokens {
-				tokens[i].ModelLimitsEnabled = modelLimitsEnabled
-				tokens[i].ModelLimits = modelLimits
-				if err := cacheSetToken(tokens[i]); err != nil {
-					common.SysLog("failed to update token cache: " + err.Error())
-				}
-			}
-		})
+	if err := invalidateTokensCache(tokens); err != nil {
+		common.SysLog("failed to invalidate token cache after batch model limits update: " + err.Error())
 	}
 
 	return len(tokens), nil
@@ -723,13 +715,9 @@ func ResetDueTokens(limit int) (int, error) {
 				return err
 			}
 
-			// Invalidate token cache
-			if shouldUpdateRedis(true, nil) {
-				gopool.Go(func() {
-					if err := cacheSetToken(locked); err != nil {
-						common.SysLog("failed to update token cache: " + err.Error())
-					}
-				})
+			// Invalidate token cache so the next request reloads the reset quota
+			if err := invalidateTokensCache([]Token{locked}); err != nil {
+				common.SysLog("failed to invalidate token cache after quota reset: " + err.Error())
 			}
 
 			resetCount++
