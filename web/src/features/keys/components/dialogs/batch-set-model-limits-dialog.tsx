@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { type Table } from '@tanstack/react-table'
+import type { Table } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { getUserModels } from '@/lib/api'
@@ -36,7 +36,7 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { MultiSelect } from '@/components/multi-select'
 import { batchSetModelLimits } from '../../api'
-import { type ApiKey } from '../../types'
+import type { ApiKey } from '../../types'
 import { useApiKeys } from '../api-keys-provider'
 
 type BatchSetModelLimitsMode = 'limit' | 'clear'

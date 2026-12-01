@@ -29,7 +29,8 @@ import { useModelPricing } from '@/features/model-pricing/api'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { useUpdateOption } from '../hooks/use-update-option'
-import { TimeSlotEditor, type TimeSlot, type TimeSlotConfig } from './time-slot-editor'
+import { TimeSlotEditor } from './time-slot-editor'
+import type { TimeSlot, TimeSlotConfig } from './time-slot-utils'
 
 const OPTION_KEY = 'time_slot_pricing'
 

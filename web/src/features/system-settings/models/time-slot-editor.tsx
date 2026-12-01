@@ -24,31 +24,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-// 与后端 setting/ratio_setting/time_slot.go 的 TimeSlot 结构一一对应
-export type TimeSlot = {
-  name: string
-  enabled: boolean
-  time_ranges: string[]
-  weekdays: number[]
-  multiplier: number
-  timezone: string
-}
-
-export type TimeSlotConfig = Record<string, TimeSlot[]>
-
-const DEFAULT_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-export function createEmptyTimeSlot(): TimeSlot {
-  return {
-    name: '',
-    enabled: true,
-    time_ranges: ['09:00-18:00'],
-    multiplier: 1.0,
-    weekdays: [...DEFAULT_WEEKDAYS],
-    timezone: 'Asia/Shanghai',
-  }
-}
+import {
+  createEmptyTimeSlot,
+  type TimeSlot,
+} from './time-slot-utils'
 
 type TimeSlotEditorProps = {
   timeSlots: TimeSlot[]

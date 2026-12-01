@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
-import { type Table } from '@tanstack/react-table'
+import type { Table } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import { updateApiKey } from '../../api'
-import { type ApiKey } from '../../types'
+import type { ApiKey } from '../../types'
 import { useApiKeys } from '../api-keys-provider'
 
 interface BatchSetQuotaDialogProps<TData> {
