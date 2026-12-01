@@ -50,6 +50,7 @@ import { createServerError } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { getApiKeys, searchApiKeys } from '../api'
+import type { ApiKeySortField } from '../types'
 import {
   API_KEY_STATUS,
   API_KEY_STATUS_OPTIONS,
@@ -271,7 +272,7 @@ export function ApiKeysTable() {
       return {}
     }
     return {
-      sort_field: activeSort.id,
+      sort_field: activeSort.id as ApiKeySortField,
       sort_order: activeSort.desc ? ('desc' as const) : ('asc' as const),
     }
   }, [sorting])

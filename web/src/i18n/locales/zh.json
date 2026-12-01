@@ -6818,6 +6818,7 @@
     "Time slot pricing saved": "时段倍率已保存",
     "Select or type a model name": "选择或输入模型名称",
     "Remove this model": "移除该模型",
-    "No model is configured with time slot pricing yet. Add a model to enable it.": "还没有模型配置时段倍率，添加一个模型以启用。"
+    "No model is configured with time slot pricing yet. Add a model to enable it.": "还没有模型配置时段倍率，添加一个模型以启用。",
+    "Time Slot": "时段倍率"
   }
 }
