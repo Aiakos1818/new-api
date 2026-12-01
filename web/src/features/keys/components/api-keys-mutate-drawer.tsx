@@ -18,7 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, KeyRound, Settings2, WalletCards } from 'lucide-react'
+import {
+  ChevronDown,
+  KeyRound,
+  RefreshCw,
+  Settings2,
+  WalletCards,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, type SubmitErrorHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -668,6 +674,94 @@ export function ApiKeysMutateDrawer({
                   </FormItem>
                 )}
               />
+            </SideDrawerSection>
+
+            <SideDrawerSection>
+              <SideDrawerSectionHeader
+                title={t('Quota Auto Refresh')}
+                description={t('Automatically refresh quota on a schedule')}
+                icon={<RefreshCw className='size-4' />}
+              />
+              <FormField
+                control={form.control}
+                name='quota_reset_period'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Reset Period')}</FormLabel>
+                    <FormControl>
+                      <select
+                        {...field}
+                        className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+                      >
+                        <option value='never'>{t('Never')}</option>
+                        <option value='daily'>{t('Daily')}</option>
+                        <option value='weekly'>{t('Weekly')}</option>
+                        <option value='monthly'>{t('Monthly')}</option>
+                        <option value='custom'>{t('Custom')}</option>
+                      </select>
+                    </FormControl>
+                    <FormDescription>
+                      {t('Automatically reset the remaining quota on this schedule')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('quota_reset_period') === 'custom' && (
+                <FormField
+                  control={form.control}
+                  name='quota_reset_custom_seconds'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Custom Interval (seconds)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type='number'
+                          min='60'
+                          onChange={(e) =>
+                            field.onChange(Number.parseInt(e.target.value, 10) || 0)
+                          }
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Enter custom interval in seconds')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {form.watch('quota_reset_period') !== 'never' && (
+                <FormField
+                  control={form.control}
+                  name='quota_reset_value_dollars'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('Reset Quota Value')} ({currencyLabel})
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type='number'
+                          min='0'
+                          step={tokensOnly ? 1 : 0.01}
+                          onChange={(e) =>
+                            field.onChange(Number.parseFloat(e.target.value) || 0)
+                          }
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Leave empty to reset to the current total quota')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </SideDrawerSection>
 
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>

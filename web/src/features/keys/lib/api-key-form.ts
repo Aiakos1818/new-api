@@ -28,6 +28,14 @@ import type { ApiKey, ApiKeyFormData } from '../types'
 // Form Schema
 // ============================================================================
 
+export const QUOTA_RESET_PERIODS = [
+  'never',
+  'daily',
+  'weekly',
+  'monthly',
+  'custom',
+] as const
+
 export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
   const autoGroupLimit =
     Number.isInteger(maxAutoGroups) && maxAutoGroups > 0 ? maxAutoGroups : 5
@@ -45,6 +53,9 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
       auto_groups: z.array(z.string()),
       cross_group_retry: z.boolean().optional(),
       tokenCount: z.number().min(1).optional(),
+      quota_reset_period: z.enum(QUOTA_RESET_PERIODS),
+      quota_reset_custom_seconds: z.number().min(0).optional(),
+      quota_reset_value_dollars: z.number().min(0).optional(),
     })
     .superRefine((data, ctx) => {
       if (data.group === 'auto') {
@@ -80,6 +91,17 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
         }
       }
 
+      if (
+        data.quota_reset_period === 'custom' &&
+        (data.quota_reset_custom_seconds ?? 0) < 60
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['quota_reset_custom_seconds'],
+          message: t('Custom interval must be at least 60 seconds'),
+        })
+      }
+
       if (data.unlimited_quota) {
         return
       }
@@ -99,6 +121,15 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
 
 export type ApiKeyFormValues = z.infer<ReturnType<typeof getApiKeyFormSchema>>
 
+export type QuotaResetPeriod = (typeof QUOTA_RESET_PERIODS)[number]
+
+export function toQuotaResetPeriod(value: string | undefined | null): QuotaResetPeriod {
+  if (value && (QUOTA_RESET_PERIODS as readonly string[]).includes(value)) {
+    return value as QuotaResetPeriod
+  }
+  return 'never'
+}
+
 // ============================================================================
 // Form Defaults
 // ============================================================================
@@ -115,6 +146,9 @@ export const API_KEY_FORM_DEFAULT_VALUES: ApiKeyFormValues = {
   auto_groups: [],
   cross_group_retry: true,
   tokenCount: 1,
+  quota_reset_period: 'never',
+  quota_reset_custom_seconds: 0,
+  quota_reset_value_dollars: 0,
 }
 
 export function getApiKeyFormDefaultValues(
@@ -157,6 +191,14 @@ export function transformFormDataToPayload(
         ? data.auto_groups
         : [],
     cross_group_retry: data.group === 'auto' ? !!data.cross_group_retry : false,
+    quota_reset_period: data.quota_reset_period || 'never',
+    quota_reset_custom_seconds:
+      data.quota_reset_period === 'custom'
+        ? data.quota_reset_custom_seconds || 0
+        : 0,
+    quota_reset_value: data.quota_reset_value_dollars
+      ? parseQuotaFromDollars(data.quota_reset_value_dollars)
+      : 0,
   }
 }
 
@@ -194,5 +236,10 @@ export function transformApiKeyToFormDefaults(
     auto_groups: autoGroups,
     cross_group_retry: !!apiKey.cross_group_retry,
     tokenCount: 1,
+    quota_reset_period: toQuotaResetPeriod(apiKey.quota_reset_period),
+    quota_reset_custom_seconds: apiKey.quota_reset_custom_seconds || 0,
+    quota_reset_value_dollars: apiKey.quota_reset_value
+      ? quotaUnitsToDollars(apiKey.quota_reset_value)
+      : 0,
   }
 }
