@@ -18,9 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { flexRender, type Table as TanstackTable } from '@tanstack/react-table'
+import {
+  flexRender,
+  type OnChangeFn,
+  type SortingState,
+  type Table as TanstackTable,
+} from '@tanstack/react-table'
 import { Database } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -215,6 +220,16 @@ function ApiKeysMobileList({
   )
 }
 
+const API_KEY_SORTABLE_COLUMNS = new Set<string>([
+  'id',
+  'name',
+  'status',
+  'remain_quota',
+  'used_quota',
+  'created_time',
+  'expired_time',
+])
+
 export function ApiKeysTable() {
   const { t } = useTranslation()
   const { refreshTrigger } = useApiKeys()
@@ -248,6 +263,26 @@ export function ApiKeysTable() {
     ],
   })
 
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const sortParams = useMemo(() => {
+    const activeSort = sorting[0]
+    if (!activeSort || !API_KEY_SORTABLE_COLUMNS.has(activeSort.id)) {
+      return {}
+    }
+    return {
+      sort_field: activeSort.id,
+      sort_order: activeSort.desc ? ('desc' as const) : ('asc' as const),
+    }
+  }, [sorting])
+
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    setSorting(updater)
+    if (pagination.pageIndex > 0) {
+      onPaginationChange({ ...pagination, pageIndex: 0 })
+    }
+  }
+
   const {
     value: tokenFilter,
     inputValue: tokenFilterInput,
@@ -269,6 +304,7 @@ export function ApiKeysTable() {
       globalFilter,
       tokenFilter,
       refreshTrigger,
+      sortParams,
     ],
     queryFn: async () => {
       const result = shouldSearch
@@ -277,10 +313,12 @@ export function ApiKeysTable() {
             token: tokenFilter,
             p: pagination.pageIndex + 1,
             size: pagination.pageSize,
+            ...sortParams,
           })
         : await getApiKeys({
             p: pagination.pageIndex + 1,
             size: pagination.pageSize,
+            ...sortParams,
           })
 
       if (!result.success) {
@@ -317,6 +355,9 @@ export function ApiKeysTable() {
     onGlobalFilterChange,
     onColumnFiltersChange,
     manualPagination: true,
+    manualSorting: true,
+    sorting,
+    onSortingChange: handleSortingChange,
     totalCount: data?.total || 0,
     ensurePageInRange,
   })

@@ -133,6 +133,14 @@ export function TokenCharts() {
     [tokenData, isLoading, timeGranularity, t, topTokenLimit]
   )
 
+  const rankChartHeight = useMemo(() => {
+    const values = (
+      chartData.spec_token_rank as { data?: Array<{ values?: unknown[] }> }
+    )?.data?.[0]?.values
+    const count = Array.isArray(values) ? values.length : 0
+    return Math.max(300, count * 32 + 96)
+  }, [chartData])
+
   return (
     <div className='space-y-3'>
       <div className='flex items-center gap-1.5 overflow-x-auto pb-1 sm:gap-2'>
@@ -216,7 +224,14 @@ export function TokenCharts() {
                 <div className='text-sm font-semibold'>{t(chart.labelKey)}</div>
               </div>
 
-              <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
+              <div
+                className='h-[300px] p-1.5 sm:h-96 sm:p-2'
+                style={
+                  chart.value === 'rank'
+                    ? { height: rankChartHeight }
+                    : undefined
+                }
+              >
                 {isLoading ? (
                   <Skeleton className='h-full w-full' />
                 ) : (
