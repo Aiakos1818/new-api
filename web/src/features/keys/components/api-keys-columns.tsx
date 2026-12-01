@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
+import { formatQuotaWithCurrency } from '@/lib/currency'
 import type { ColumnDef } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -147,6 +148,19 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
         cell: ({ row }) => <ApiKeyQuotaCell apiKey={row.original} now={now} />,
         size: 260,
         minSize: 260,
+      },
+      {
+        accessorKey: 'used_quota',
+        header: t('Used amount'),
+        cell: ({ row }) => (
+          <span className='text-muted-foreground tabular-nums'>
+            {formatQuotaWithCurrency(row.getValue('used_quota') as number, {
+              showSymbol: false,
+            })}
+          </span>
+        ),
+        size: 150,
+        meta: { mobileHidden: true },
       },
       {
         accessorKey: 'group',

@@ -123,8 +123,11 @@ func (token *Token) GetIpLimits() []string {
 var supportedSortFields = map[string]bool{
 	"id":           true,
 	"name":         true,
+	"status":       true,
 	"remain_quota": true,
+	"used_quota":   true,
 	"created_time": true,
+	"expired_time": true,
 }
 
 // buildSortOrder 根据传入的字段名和方向，返回安全的 ORDER BY 子句。

@@ -65,9 +65,20 @@ export interface ApiResponse<T = unknown> {
   data?: T
 }
 
+export type ApiKeySortField =
+  | 'id'
+  | 'name'
+  | 'status'
+  | 'remain_quota'
+  | 'used_quota'
+  | 'created_time'
+  | 'expired_time'
+
 export interface GetApiKeysParams {
   p?: number
   size?: number
+  sort_field?: ApiKeySortField
+  sort_order?: 'asc' | 'desc'
 }
 
 export interface GetApiKeysResponse {
@@ -86,6 +97,8 @@ export interface SearchApiKeysParams {
   token?: string
   p?: number
   size?: number
+  sort_field?: ApiKeySortField
+  sort_order?: 'asc' | 'desc'
 }
 
 export interface ApiKeyFormData {
