@@ -6819,6 +6819,10 @@
     "Select or type a model name": "Select or type a model name",
     "Remove this model": "Remove this model",
     "No model is configured with time slot pricing yet. Add a model to enable it.": "No model is configured with time slot pricing yet. Add a model to enable it.",
-    "Time Slot": "Time Slot"
+    "Time Slot": "Time Slot",
+    "Time slot {{name}} applied {{multiplier}}x": "Time slot {{name}} applied {{multiplier}}x",
+    "Time slot multiplier {{multiplier}}x": "Time slot multiplier {{multiplier}}x",
+    "Time Slot Ratio": "Time Slot Ratio",
+    "Time Slot Ratio ({{name}})": "Time Slot Ratio ({{name}})"
   }
 }
