@@ -123,7 +123,14 @@ git push fork backup/pre-rebase-1.8
   - `RELAY_IDLE_CONN_TIMEOUT=30` —— 空闲连接回收，必须短于 DeepSeek 边缘（腾讯云 EdgeOne）实测 <60s 的空闲关闭，避免复用僵尸连接
   - 1.9 还带了 `ReplayableBody`（请求体可重放），连接断开后能重发而不是直接 500
 
-## 8. 速查
+## 8. 代码级禁忌（上游文档没写、我们必须守）
+
+- **SSE 不能被 gzip 压缩**：`main.go` 里 `//server.Use(gzip.Gzip(gzip.DefaultCompression))` 是故意注释掉的；引入任何压缩中间件都要排除 `text/event-stream`，否则流式响应会卡住/空补全
+- `model/token.go` 的 `Update()` 用 `Select("...")` 显式列名白名单，**给表加列必须同步加进 Select**，否则前端保存不生效
+- 上游前端表头排序是 `DataTableColumnHeader` 的 **升/降/重置 下拉菜单**（字符串 header 会被自动包装），不要"顺手改成点击即排序"
+- `bun install --frozen-lockfile` 依赖 `web/bun.lock`：改了前端依赖必须同步提交 lock，否则构建层缓存失效或装不上
+
+## 9. 速查
 
 ```bash
 # 构建
