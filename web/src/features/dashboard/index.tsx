@@ -192,6 +192,9 @@ const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   flow: {
     titleKey: 'Flow',
   },
+  tokens: {
+    titleKey: 'Token Consumption Ranking',
+  },
   users: {
     titleKey: 'User Analytics',
   },

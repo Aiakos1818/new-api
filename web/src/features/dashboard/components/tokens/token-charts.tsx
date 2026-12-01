@@ -37,7 +37,6 @@ import {
   saveGranularity,
   processTokenChartData,
 } from '@/features/dashboard/lib'
-import type { ProcessedTokenChartData } from '@/features/dashboard/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
 import { VCHART_OPTION } from '@/lib/vchart'
@@ -49,7 +48,7 @@ let themeManagerPromise: Promise<
 const TOKEN_CHARTS: {
   value: string
   labelKey: string
-  specKey: keyof ProcessedTokenChartData
+  specKey: 'spec_token_rank' | 'spec_token_trend'
 }[] = [
   {
     value: 'rank',

@@ -51,6 +51,11 @@ const baseApiKey: ApiKey = {
   model_limits_enabled: false,
   model_limits: '',
   allow_ips: '',
+  quota_reset_period: 'never',
+  quota_reset_custom_seconds: 0,
+  quota_reset_value: 0,
+  last_reset_time: 0,
+  next_reset_time: 0,
 }
 
 describe('API key Auto group form mapping', () => {
