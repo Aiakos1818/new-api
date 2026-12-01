@@ -31,6 +31,8 @@ export type TimeSlotConfig = Record<string, TimeSlot[]>
 
 const DEFAULT_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
+export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
 export function createEmptyTimeSlot(): TimeSlot {
   return {
     name: '',

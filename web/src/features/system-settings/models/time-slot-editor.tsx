@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label'
 
 import {
   createEmptyTimeSlot,
+  WEEKDAY_LABELS,
   type TimeSlot,
 } from './time-slot-utils'
 
