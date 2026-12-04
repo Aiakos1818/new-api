@@ -125,6 +125,17 @@ git push fork backup/pre-rebase-1.8
 - **上游传输协议（生产默认 http1，2026-12-04 起）**：渠道 `setting` 设 `"http_protocol":"http1"` + `"http2_connection_shards":1`（http1 下 shards 必须为 1，否则校验拒绝）。原因：本链路到 DeepSeek CDN 会间歇丢包，h2 的“所有请求共用一条 TCP”一旦被打塌（cwnd→1~2、Send-Q 积压、连接还活着不自愈）就是全员 2~7 分钟；h1 每请求独立连接，坏一个只影响一个，配合 `ReplayableBody` 可自动重试。实测代价约 +9~13% 总耗时（small/med），峰值连接数≈并发数（生产峰值并发约 32，实测 12 并发时 11 条连接，无 429）
   - 验证：`nsenter -t $(docker inspect -f '{{.State.Pid}}' new-api) -n ss -tnH state established '( dport = :443 )' | wc -l`（h1 应随并发增长，h2 恒为 1~2）
   - 回退：把 `http_protocol` 去掉、`http2_connection_shards` 设回 4，然后 `docker-compose restart new-api`
+- **上游 CDN 节点钉定（2026-12-04，临时）**：`api.deepseek.com` 的 DNS 只返回 `36.156.231.30`，该节点当时路由异常（所有连接 cwnd=1、frt p50 7.2s / p95 54.8s、15 分钟 16×500），而同域其它历史节点（58.221.54.26 / 223.215.161.220 / 114.237.67.202）实测 10–12ms 正常。处置：compose 里加 `extra_hosts` 固定 3 个健康节点（第一个优先，其余兜底）：
+  ```yaml
+    extra_hosts:
+      - "api.deepseek.com:58.221.54.26"
+      - "api.deepseek.com:223.215.161.220"
+      - "api.deepseek.com:114.237.67.202"
+  ```
+  效果：frt p50 375ms / p95 768ms，type=5 归零，cwnd 160–626。
+  - 验证：`docker exec new-api sh -c "grep deepseek /etc/hosts"`、`nsenter -t $(docker inspect -f '{{.State.Pid}}' new-api) -n ss -tnH state established '( dport = :443 )'`
+  - 注意：这是绕过坏节点的临时手段，牺牲了 DNS 层面的自动切换；若线上再变慢，先按上一条命令看连接落在哪个 IP，再换 `extra_hosts` 列表（compose 备份在 `docker-compose.yml.bak.*`）
+  - 附带收益：本机无 IPv6 路由，而 DNS 会返回 AAAA 记录；钉定 IPv4 后不再尝试 IPv6
 - **h2 备选**：`"http2_connection_shards": 4`（1–8）把请求轮询到 N 条独立 h2 连接。注意分片只带来“独立 TCP 窗口”，**不带来路径多样性**（同一 host 解析到同一 CDN IP，实测 4 条里有 3 条同时塌），因此不能隔离链路级丢包
 
 ## 8. 生产运维：上游连接看门狗（watchdog）
