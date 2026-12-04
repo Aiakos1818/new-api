@@ -134,42 +134,13 @@ git push fork backup/pre-rebase-1.8
   - 注意：容器重建后 `/etc/hosts` 会被重置，cron 在 ≤1 分钟内恢复；重建后也可手动跑一次
 - **h2 备选**：`"http2_connection_shards": 4`（1–8）把请求轮询到 N 条独立 h2 连接。注意分片只带来“独立 TCP 窗口”，**不带来路径多样性**（同一 host 解析到同一 CDN IP，实测 4 条里有 3 条同时塌），因此不能隔离链路级丢包
 
-## 8. 生产运维：上游连接看门狗（watchdog）
+## 8. （已移除）上游连接看门狗 watchdog
 
-**病症**：new-api 到上游(443)的长连接被路径丢包打塌 —— `cwnd` 塌到 2~5 段、`Send-Q` 积压，但连接"还活着"（偶尔能挤过数据），内核和 Go 都不会重建它。因为 HTTP/2 把请求都多路复用在这一条上，表现为**首字 1~3 分钟**、偶发 `stream error: INTERNAL_ERROR`（500）。实测事故：`sendq=113760 cwnd=2 rtt=44ms`；同期健康大包上传是 `sendq=267014 cwnd=38` → **真正的判别信号是 `cwnd<=5`**。
+2026-12-04 已从生产移除（cron 与 `/usr/local/bin/newapi-watchdog.py`、日志一并删除），脚本归档在 `docs/ops/newapi-watchdog.py`（未部署）。
 
-**部署**
-- 脚本：`/usr/local/bin/newapi-watchdog.py`（root，755）
-- root cron：`* * * * * /usr/local/bin/newapi-watchdog.py >/dev/null 2>&1`
-- 日志 `/var/log/newapi-watchdog.log`，状态 `/var/run/newapi-watchdog.state`
-
-**判定与参数**
-```
-SENDQ_MIN = 100000   # 发送积压 >100KB
-CWND_MAX  = 5        # 且拥塞窗口 <=5 段
-NEED_HITS = 2        # 衰减计数（未命中 -1 而不是清零，抗抖动）
-COOLDOWN  = 900      # 两次重启至少间隔 15 分钟
-DRY_RUN   = True     # 只记录不重启；确认无误后改 False
-```
-触发延迟：`NEED_HITS=2` → 约 1~2 分钟（cron 每分钟一次）。
-
-**操作**
-```bash
-sudo python3 /usr/local/bin/newapi-watchdog.py --status   # 看各连接 sendq/cwnd（BAD 标记）
-sudo tail -f /var/log/newapi-watchdog.log                 # HIT/CLEAR/ACTION 记录
-sudo sed -i 's/DRY_RUN = True/DRY_RUN = False/' /usr/local/bin/newapi-watchdog.py   # 开启自动重启
-sudo crontab -e                                           # 删除那行即可停用
-```
-日志样例（dry-run）：`HIT 1/2 ... sendq=113760 cwnd=2` → `HIT 2/2 ...` → `DRY_RUN: would restart new-api`
-
-**注意**：重启约 2s；会掐断在途 SSE 流（客户端一般会重试）；`BATCH_UPDATE_INTERVAL=5s` 的用量增量最多丢 5 秒（计费影响可忽略）。
-
-**与 http1 的关系**：生产切到 `http_protocol=http1` 后，单条连接塌陷只拖慢它自己的那个请求，**重启不再是必要的补救**（反而会掐断其他健康请求）。此时 watchdog 建议保持 `DRY_RUN=True` 仅作观测/告警，不要开自动重启；只有回退到 h2 时才考虑启用自动重启。
-
-**可选：每天 03:00 兜底重启**（当前未启用）
-```
-0 3 * * * cd /media/shinco_git/<uuid>/new-api-deploy && docker-compose restart new-api
-```
+- **原用途**：每分钟读容器内 `:443` 连接的 `sendq/cwnd`，`sendq>100KB 且 cwnd<=5` 连续命中 2 次则重启容器，用于「HTTP/2 单连接拥塞窗口塌陷、连接活着不自愈」的场景。
+- **为什么移除**：生产切到 `http_protocol=http1` 后，单条连接塌陷只拖慢它自己那个请求，重启反而会掐断其它健康请求；节点层劣化已由 `newapi-nodepicker.py` 覆盖。
+- **重新启用的前提**：回退到 HTTP/2（尤其单连接）时。建议 `NEED_HITS=3~4`（避免把 2 分钟抖动换成一批客户端报错），先 `DRY_RUN=True` 观察一天。
 
 ## 9. 代码级禁忌（上游文档没写、我们必须守）
 

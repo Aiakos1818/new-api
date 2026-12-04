@@ -94,7 +94,7 @@ boot 以来 Link Down 累计: 1765 次
   看 `Send-Q`（应用积压）与 `cwnd/ssthresh`（拥塞窗口）。典型病态：`sendq>100KB && cwnd<=5`。
 - 特征：**小请求正常、大请求/长流极慢**；连接不报错所以不会重建；重启立刻恢复。
 - 机理：丢包 → cwnd 反复减半到 2（≈0.5Mbps），h2 把所有流挤在这一条上；连接"活着"所以不自愈。
-- 处置：`RELAY_IDLE_CONN_TIMEOUT=30`（空闲回收）、h2 分片、最终改 `http1`、watchdog 观测。
+- 处置：`RELAY_IDLE_CONN_TIMEOUT=30`（空闲回收）、h2 分片、最终改 `http1`；曾用 watchdog 观测，12-04 已移除。
 
 ### C. 对端：CDN 边缘节点失效/劣化
 - 判定：对同一域名逐个 IP 做带 SNI 的探测（`curl --resolve`），比较 connect/TTFB 与成功率；对比其它站点排除本地出口问题。
@@ -112,11 +112,10 @@ boot 以来 Link Down 累计: 1765 次
 | 超时 | `RELAY_RESPONSE_HEADER_TIMEOUT=120`、`RELAY_IDLE_CONN_TIMEOUT=30` |
 | 日志 | `ERROR_LOG_ENABLED=true`（失败请求进"错误"日志，不是"使用日志"） |
 | 节点优选 | `/usr/local/bin/newapi-nodepicker.py`，root cron 每分钟 |
-| 连接观测 | `/usr/local/bin/newapi-watchdog.py`，root cron 每分钟，`DRY_RUN=True`（只记录不重启） |
 | 候选节点 | `/etc/newapi-nodepicker/candidates.txt` |
-| 日志文件 | `/var/log/newapi-nodepicker.log`、`/var/log/newapi-watchdog.log` |
+| 日志文件 | `/var/log/newapi-nodepicker.log` |
 
-> 说明：`http1` 下单条连接塌陷只影响它自己那个请求，**不需要靠重启补救**（重启反而会切断健康请求），因此 watchdog 保持 dry-run 仅作观测。只有回退到 h2 时才考虑启用自动重启。
+> 说明：`http1` 下单条连接塌陷只影响它自己那个请求，**不需要靠重启补救**（重启反而会切断健康请求），因此 watchdog 已于 2026-12-04 移除（脚本归档在 `docs/ops/newapi-watchdog.py`）。只有回退到 h2 时才考虑重新启用。
 
 ---
 
@@ -151,7 +150,7 @@ cat /sys/class/net/eno1/carrier /sys/class/net/eno1/statistics/rx_errors
 
 # 节点优选 / 观测
 sudo python3 /usr/local/bin/newapi-nodepicker.py --status
-sudo tail -5 /var/log/newapi-nodepicker.log /var/log/newapi-watchdog.log
+sudo tail -5 /var/log/newapi-nodepicker.log
 ```
 
 ### 4.2 现象 → 判断
@@ -196,9 +195,8 @@ ls docker-compose.yml.bak.*
 | `newapi_pre19.dump` | 升级 1.9 前的数据库快照（pg_dump -Fc，75.8MB） |
 | `new-api-mine_1.9.tar` / `_1.8.tar` / `_1.7.tar` | 离线镜像 |
 | `/usr/local/bin/newapi-nodepicker.py` | CDN 节点自动优选 |
-| `/usr/local/bin/newapi-watchdog.py` | 连接健康观测（dry-run） |
 | `/etc/newapi-nodepicker/candidates.txt` | 候选节点列表 |
-| `/var/log/newapi-nodepicker.log`、`/var/log/newapi-watchdog.log` | 运行日志 |
+| `/var/log/newapi-nodepicker.log` | 运行日志 |
 
 ---
 
@@ -221,5 +219,5 @@ ls docker-compose.yml.bak.*
 
 1. **开启请求重试（RetryTimes）要谨慎**：当前 `RetryTimes=0`。开启后能减少 500，但流式响应若已向客户端写出再重试会**重复输出**；需要先在测试实例验证。
 2. **根本改善出口**：办公室出口高峰期丢包时，h1/分片都只是缓解。长期可考虑给该渠道配稳定代理（渠道设置 `proxy`），或在云上部署 new-api 反代。
-3. **watchdog 是否启用自动重启**：仅在回退到 h2 时考虑（`NEED_HITS` 建议 3，避免把 2 分钟的抖动换成一批客户端报错）。
+3. **watchdog 已移除**（2026-12-04）：仅在回退到 h2 时按 `docs/ops/newapi-watchdog.py` 重新部署（`NEED_HITS` 建议 3，避免把 2 分钟抖动换成一批客户端报错）。
 4. **`aiakos-server` 的 8000/8001 后端**（qwen3.8-27b / flash-next）当时未启动，与本机 new-api 无关，需要时单独拉起。
