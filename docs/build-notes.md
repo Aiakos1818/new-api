@@ -127,7 +127,14 @@ git push fork backup/pre-rebase-1.8
   - 回退：把 `http_protocol` 去掉、`http2_connection_shards` 设回 4，然后 `docker-compose restart new-api`
 - **上游 CDN 节点自动优选（2026-12-04 起，替代在 yml 里写 extra_hosts）**：`api.deepseek.com` 走腾讯 EdgeOne，解析出的边缘节点会轮换/失效/“能连但丢包变慢”（实测见过 `36.156.231.30` 变慢、`119.188.220.215` 直接失效）。做法：cron 每分钟跑 `/usr/local/bin/newapi-nodepicker.py`：
   - 候选来源：`/etc/newapi-nodepicker/candidates.txt`（人工维护）+ 容器当前 :443 对端 + 最近 30m 日志里的对端 + 宿主机 DNS 解析
-  - 对每个候选做 3 次带 SNI 的 `GET /v1/models`（401 也算可达），要求 ≥2 次成功；同时从 `ss` 读每条连接的 `sendq/cwnd`，`sendq>100KB 且 cwnd<=5` 计为带病连接，≥2 条即把该 IP 标记 `SUSPECT` 并排除
+  - 候选来源包含 `dig` 查询多个公共解析器（223.5.5.5 / 114.114.114.114 / 1.1.1.1 / 9.9.9.9 / 8.8.8.8）——不同解析器会返回不同 CDN（国内 → 腾讯 EdgeOne，国外 → AWS CloudFront，实测 CloudFront 从 210 要 3.5–4.6s，会被探测淘汰）
+  - 两段探测：① 3 次带 SNI 的 `GET /v1/models`（401 也算可达），要求 ≥2 次成功，并记录**建连 max**；② 对 GET 通过的前几名再做一次真实小 `POST /v1/chat/completions`（`max_tokens=1`，用 channel#1 的 key）
+  - 判定阈值（2026-12-04 实测定标）：
+    - 好节点：GET 建连 10–13ms、POST 总耗时 **0.40–0.82s**
+    - 坏节点（36.156.231.30）：GET 建连 max **0.54–1.05s**、POST **0.92–1.52s**；爆发期所有连接 `cwnd=1`、`sendq 1.0–1.5MB`、frt p50 7.2s/p95 54.8s
+    - CloudFront 备选：GET **1.12–1.23s**、POST **3.5–4.6s**
+    - `GOOD_SECONDS = 1.2`（≤1.2s 视为同样可用，不互相抢首位）；`CONN_MAX = 0.25`（建连 max 超 0.25s 判链路异常）
+    - 另从 `ss` 读每条连接的 `sendq/cwnd`，`sendq>100KB 且 cwnd<=5` 计为带病连接，≥2 条 → `SUSPECT`；`SUSPECT_HITS=2` 连续两次才生效（抗瞬时抖动）
   - 排序后把前 3 个写进**容器内 `/etc/hosts`**（`docker exec` 原地改写，不重启；new-api 是 `CGO_ENABLED=0` 纯 Go 解析器，每次拨号重读 hosts，立即生效）
   - 带迟滞：当前首选仍健康且不比最优慢一倍以上就不换，避免抖动
   - 日志 `/var/log/newapi-nodepicker.log`；`--status` 可查看候选评分与当前 hosts
