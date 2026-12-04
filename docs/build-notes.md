@@ -122,8 +122,10 @@ git push fork backup/pre-rebase-1.8
   - `RELAY_RESPONSE_HEADER_TIMEOUT=120` —— 等待上游响应头上限。默认 1800；不设的话，连接被静默丢弃时只能等内核 `tcp_retries2=15`（≈15 分钟）才失败，表现为客户端"一直等待中"且"使用日志"里查不到（失败只写错误日志）
   - `RELAY_IDLE_CONN_TIMEOUT=30` —— 空闲连接回收，必须短于 DeepSeek 边缘（腾讯云 EdgeOne）实测 <60s 的空闲关闭，避免复用僵尸连接
   - 1.9 还带了 `ReplayableBody`（请求体可重放），连接断开后能重发而不是直接 500
-- **渠道级 HTTP/2 连接分片（重要）**：`channels.setting` 里加 `"http2_connection_shards": 4`（1–8）→ 请求轮询分散到 N 条独立 h2 连接。单条连接被丢包打塌时只影响 1/N 流量，而不是全部。生效方式：改库后等 ~60s 通道同步；验证 `nsenter -t $(docker inspect -f '{{.State.Pid}}' new-api) -n ss -tn state established '( dport = :443 )'` 应看到 N 条连接。1.9 渠道编辑抽屉里也有该字段（HTTP/2 connection shards）
-- 另一条路是渠道设 `"http_protocol": "http1"`（放弃多路复用，每请求独立连接，坏连接只影响自身 + `ReplayableBody` 可重试），代价是失去 h2 复用
+- **上游传输协议（生产默认 http1，2026-12-04 起）**：渠道 `setting` 设 `"http_protocol":"http1"` + `"http2_connection_shards":1`（http1 下 shards 必须为 1，否则校验拒绝）。原因：本链路到 DeepSeek CDN 会间歇丢包，h2 的“所有请求共用一条 TCP”一旦被打塌（cwnd→1~2、Send-Q 积压、连接还活着不自愈）就是全员 2~7 分钟；h1 每请求独立连接，坏一个只影响一个，配合 `ReplayableBody` 可自动重试。实测代价约 +9~13% 总耗时（small/med），峰值连接数≈并发数（生产峰值并发约 32，实测 12 并发时 11 条连接，无 429）
+  - 验证：`nsenter -t $(docker inspect -f '{{.State.Pid}}' new-api) -n ss -tnH state established '( dport = :443 )' | wc -l`（h1 应随并发增长，h2 恒为 1~2）
+  - 回退：把 `http_protocol` 去掉、`http2_connection_shards` 设回 4，然后 `docker-compose restart new-api`
+- **h2 备选**：`"http2_connection_shards": 4`（1–8）把请求轮询到 N 条独立 h2 连接。注意分片只带来“独立 TCP 窗口”，**不带来路径多样性**（同一 host 解析到同一 CDN IP，实测 4 条里有 3 条同时塌），因此不能隔离链路级丢包
 
 ## 8. 生产运维：上游连接看门狗（watchdog）
 
@@ -153,7 +155,9 @@ sudo crontab -e                                           # 删除那行即可�
 ```
 日志样例（dry-run）：`HIT 1/2 ... sendq=113760 cwnd=2` → `HIT 2/2 ...` → `DRY_RUN: would restart new-api`
 
-**注意**：重启约 2s；会掐断在途 SSE 流（客户端一般会重试）；`BATCH_UPDATE_INTERVAL=5s` 的用量增量最多丢 5 秒（计费影响可忽略）。日常也可以手动 `docker-compose restart new-api` 作为临时手段。
+**注意**：重启约 2s；会掐断在途 SSE 流（客户端一般会重试）；`BATCH_UPDATE_INTERVAL=5s` 的用量增量最多丢 5 秒（计费影响可忽略）。
+
+**与 http1 的关系**：生产切到 `http_protocol=http1` 后，单条连接塌陷只拖慢它自己的那个请求，**重启不再是必要的补救**（反而会掐断其他健康请求）。此时 watchdog 建议保持 `DRY_RUN=True` 仅作观测/告警，不要开自动重启；只有回退到 h2 时才考虑启用自动重启。
 
 **可选：每天 03:00 兜底重启**（当前未启用）
 ```
