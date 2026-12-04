@@ -12,6 +12,7 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
   （代理、`DOCKER_BUILDKIT=0` + 先 `docker pull` 基础镜像、`ARG GOPROXY=https://goproxy.cn,direct`、apt 换 `mirrors.aliyun.com`、
   typecheck 与 lint 的正确姿势、本机 gofmt/go vet 不可信、1.9 会迁移 `theme.frontend`、`RELAY_RESPONSE_HEADER_TIMEOUT` / `RELAY_IDLE_CONN_TIMEOUT`）
 - 本分支相对上游的自定义功能清单与 rebase 验收表：`docs/mine-features.md`
+- 2026-12 生产故障调查记录（网口 flap / h2 连接塌陷 / CDN 节点劣化）：`docs/incidents/2026-12-newapi-outage.md`
 
 ## Tech Stack
 
