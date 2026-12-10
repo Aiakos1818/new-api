@@ -260,6 +260,9 @@ def main():
             break
 
     good_ips = [pick] + [ip for ip in ranked if ip != pick][:MAX_WRITE - 1]
+    # 只有首选变化、或当前 hosts 里有条目不可达时才改写；尾部顺序变化不动
+    if cur and cur[0] == good_ips[0] and all(ip in results for ip in cur):
+        return
     if good_ips == cur[:MAX_WRITE]:
         return
     got = write_hosts(good_ips)

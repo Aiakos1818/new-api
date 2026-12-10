@@ -128,6 +128,7 @@ git push fork backup/pre-rebase-1.8
 - **上游 CDN 节点自动优选（2026-12-04 起，替代在 yml 里写 extra_hosts）**：`api.deepseek.com` 走腾讯 EdgeOne，解析出的边缘节点会轮换/失效/“能连但丢包变慢”（实测见过 `36.156.231.30` 变慢、`119.188.220.215` 直接失效）。做法：cron **每 2 分钟**跑 `/usr/local/bin/newapi-nodepicker.py`（仓库归档 `docs/ops/newapi-nodepicker.py`）：
   - **闸门优先**：每轮只测当前首选，健康就立即退出、绝不改写。健康 = 3 次 `GET /v1/models`（401 也算可达）≥2 次成功且**建连中位数 ≤ 0.20s**，且首选的真实小 `POST`（`max_tokens=1`，channel#1 的 key）不是连续 2 次失败
   - 只有首选不健康时才选点：全部候选各测 3 次 GET，按建连中位数排序；从上往下试 POST，第一个不失败的作为首选，再补 2 个健康节点兜底
+  - **改写条件**：仅当首选变化、或当前 hosts 里有条目不可达时才写；尾部顺序变化不改动（避免无意义的改写）
   - 候选来源：`/etc/newapi-nodepicker/candidates.txt`（人工维护）+ 容器当前 :443 对端 + 最近 30m 日志里的对端 + `dig @223.5.5.5`（CloudFront 等远节点会被建连中位数自然淘汰）
   - **为什么改成这么简单**（2026-12-07）：旧版用 `ss` 的 `sendq/cwnd` + 建连 max + `1.2s` 分桶 + 两套平滑状态，在正常并发流量下误报（单次 SYN 重传、2 条连接被判带病），一天改写 **92 次**；新版“首选没坏就不动”，部署后零改写
   - 实测标定：好节点建连 **10–13ms** / POST **0.25–0.8s**；坏节点 **0.5–1.2s** / **1.5–4.6s**（CloudFront 3.5–4.6s）。阈值 `CONN_MED_BAD=0.20`、`POST_FAIL_HITS=2`、`MAX_WRITE=3`
